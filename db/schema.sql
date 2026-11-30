@@ -33,7 +33,7 @@ begin
   return query update public.study_entries set payload=p_payload, revision=revision+1,updated_at=now()
    where user_id=auth.uid() and passage=p_passage and revision=p_revision returning *;
  end if;
- if not found then raise exception 'This passage changed on another device. Resolve the conflict before saving.' using errcode='40001'; end if;
+ if not found then raise exception 'This passage changed on another device. Resolve the conflict before saving.' using errcode='PT409'; end if;
 end; $$;
 revoke all on function public.save_study_entry(text,jsonb,bigint) from public,anon;
 grant execute on function public.save_study_entry(text,jsonb,bigint) to authenticated;

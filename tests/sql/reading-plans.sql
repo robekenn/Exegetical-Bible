@@ -38,11 +38,11 @@ do $$declare run uuid; other uuid;begin
  select id into other from public.start_personal_reading_plan('mark-v1');
  if run<>other then raise exception 'Repeated start duplicated a personal run';end if;
  perform public.save_reading_plan_progress(run,1,true,'My private reflection',0);
- begin perform public.save_reading_plan_progress(run,1,false,'Stale overwrite',0);raise exception 'Stale save overwrote a reflection';exception when serialization_failure then null;end;
+ begin perform public.save_reading_plan_progress(run,1,false,'Stale overwrite',0);raise exception 'Stale save overwrote a reflection';exception when sqlstate 'PT409' then null;end;
  perform public.save_reading_plan_progress(run,1,false,'Updated reflection',1);
  if (select revision from public.reading_plan_progress where run_id=run and session_number=1)<>2 then raise exception 'Revision not incremented';end if;
  perform public.save_reading_plan_progress(run,2,true,'Delete this reflection',0);
- begin perform public.quit_personal_reading_plan(run,99);raise exception 'Stale quit accepted';exception when serialization_failure then null;end;
+ begin perform public.quit_personal_reading_plan(run,99);raise exception 'Stale quit accepted';exception when sqlstate 'PT409' then null;end;
  other=run;
  perform public.quit_personal_reading_plan(run,0);
  if exists(select 1 from public.reading_plan_runs where id=run) then raise exception 'Quit retained run';end if;

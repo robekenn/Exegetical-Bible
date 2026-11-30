@@ -23,7 +23,7 @@ function cloud(){
    if(name==='quit_personal_reading_plan'){
     const run=runs.find(r=>r.id===args.p_run_id&&r.owner_id===owner);
     if(!run)return {data:true};
-    if(run.activity_revision!==args.p_revision)return {error:{code:'40001',message:'Study changed on another device'}};
+    if(run.activity_revision!==args.p_revision)return {error:{code:'PT409',message:'Study changed on another device'}};
     runs.splice(runs.indexOf(run),1);
     for(let i=rows.length-1;i>=0;i--)if(rows[i].run_id===run.id)rows.splice(i,1);
     if(lostQuit){lostQuit=false;return {error:{message:'Quit response lost'}};}
@@ -31,14 +31,14 @@ function cloud(){
    }
    const run=runs.find(r=>r.id===args.p_run_id&&r.owner_id===owner);if(!run)return {error:{message:'This study is unavailable'}};
    if(name==='set_personal_reading_plan_active'){
-    if(run.activity_revision!==args.p_revision&&run.is_active!==args.p_active)return {error:{code:'40001',message:'This plan changed on another device'}};
+    if(run.activity_revision!==args.p_revision&&run.is_active!==args.p_active)return {error:{code:'PT409',message:'This plan changed on another device'}};
     if(run.is_active!==args.p_active){run.is_active=args.p_active;run.activity_revision++;if(!args.p_active)for(const entry of rows.filter(r=>r.run_id===run.id)){entry.completed=false;entry.revision++;}}
     if(lostQuit&&!args.p_active){lostQuit=false;return {error:{message:'Quit response lost'}};}
     return {data:[structuredClone(run)]};
    }
-   if(!run.is_active&&args.p_completed)return {error:{code:'40001',message:'Study was quit'}};
+   if(!run.is_active&&args.p_completed)return {error:{code:'PT409',message:'Study was quit'}};
    let row=rows.find(r=>r.run_id===run.id&&r.session_number===args.p_session);
-   if((row?.revision||0)!==args.p_revision)return {error:{code:'40001',message:'This session changed on another device'}};
+   if((row?.revision||0)!==args.p_revision)return {error:{code:'PT409',message:'This session changed on another device'}};
    if(!row){row={run_id:run.id,version_id:run.version_id,user_id:owner,session_number:args.p_session,revision:0};rows.push(row);}
    Object.assign(row,{reflection:args.p_reflection,completed:args.p_completed,revision:row.revision+1,updated_at:new Date().toISOString()});
    if(lost){lost=false;return {error:{message:'Response lost'}};}
