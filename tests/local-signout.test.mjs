@@ -16,7 +16,7 @@ for(const scenario of ['offline','conflict','unavailable','revoked on another de
   },getSession:async()=>({data:{session}}),onAuthStateChange(){},dispose:async()=>{},
    admin:{signOut:async()=>{throw Error('Mock revocation unavailable');}}};
   let pushes=0,exports=0,revocationMessage;
-  const client={auth,rpc:async()=>{pushes++;return {error:{code:scenario==='conflict'?'40001':'503',message:'Sync unavailable'}};},
+  const client={auth,rpc:async()=>{pushes++;return {error:{code:scenario==='conflict'?'PT409':'503',message:'Sync unavailable'}};},
    from(){return {select(){return this;},eq(){return this;},order(){return this;},
     then(resolve){resolve({data:[]});},range:async()=>({data:[]}),maybeSingle:async()=>({data:null}),upsert:async()=>({})};}};
   const globals={document:doc,window,location:window.location,navigator:{onLine:scenario!=='offline'},localStorage:window.localStorage,

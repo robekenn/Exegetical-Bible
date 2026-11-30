@@ -78,7 +78,7 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
      try{await request(client.rpc('quit_personal_reading_plan',{p_run_id:pending.runId,p_revision:pending.baseRevision}),id,version);}
      catch(error){
       if(!current(id,version))return;
-      if(error.code==='40001'){
+      if(error.code==='PT409'||error.code==='40001'){
        const rows=await request(client.from('reading_plan_runs').select('activity_revision').eq('id',pending.runId).eq('owner_id',id),id,version);
        if(!current(id,version))return;
        if(rows?.[0]){pending.baseRevision=Number(rows[0].activity_revision);persist();}
@@ -123,7 +123,7 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
      if(!current(id,version))return;
      if(state.runs[local.versionId]!==run)continue;
      if(!existing?.length){forget(local.versionId);persist();continue;}
-     if(error.code==='40001'){
+     if(error.code==='PT409'||error.code==='40001'){
       const rows=await request(client.from('reading_plan_progress').select('*').eq('run_id',run.id).eq('user_id',id).eq('session_number',local.session),id,version);
       if(!current(id,version))return;
       if(state.runs[local.versionId]!==run)continue;

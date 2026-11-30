@@ -18,7 +18,7 @@ export async function verifyAuth(){
   check(await a.rpc('save_study_entry',{p_passage:'JHN.1.1',p_payload:payload,p_revision:0}),'Save note');
   const owned=check(await a.from('study_entries').select('payload').eq('passage','JHN.1.1'),'Read saved note');if(owned[0]?.payload.text!==payload.text)throw Error('Saved note was not restored.');
   const hidden=check(await b.from('study_entries').select('*').eq('user_id',ids[0]),'Check account isolation');if(hidden.length)throw Error('Account notes leaked to another user.');
-  const stale=await a.rpc('save_study_entry',{p_passage:'JHN.1.1',p_payload:payload,p_revision:0});if(stale.error?.code!=='40001')throw Error('Stale note edits were not rejected.');
+  const stale=await a.rpc('save_study_entry',{p_passage:'JHN.1.1',p_payload:payload,p_revision:0});if(stale.error?.code!=='PT409')throw Error('Stale note edits were not rejected.');
   check(await a.from('study_preferences').upsert({user_id:ids[0],settings:{translation:'BSB',book:'JHN',chapter:1}}),'Save preferences');
   const hiddenPrefs=check(await b.from('study_preferences').select('*').eq('user_id',ids[0]),'Check preference isolation');if(hiddenPrefs.length)throw Error('Preferences leaked to another user.');
   const anon=createClient(url,publicKey,options);const denied=await anon.from('study_entries').select('*');if(!denied.error&&denied.data?.length)throw Error('Anonymous users could read private notes.');
