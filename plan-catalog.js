@@ -21,12 +21,14 @@ export function validPlanEntry(value){
  return Boolean(plan&&Number.isInteger(value.session)&&plan.sessions.some(s=>s.number===value.session)&&typeof value.completed==='boolean'&&typeof value.reflection==='string'&&value.reflection.length<=20000&&Number.isSafeInteger(value.revision)&&value.revision>=0);
 }
 export function readPlanCache(raw){
- const clean={runs:{},entries:{},pending:{}};
+ const clean={runs:{},entries:{},pending:{},deletions:{}};
  if(!raw||raw.format!==1)return clean;
+ for(const [versionId,pending]of Object.entries(raw.deletions||{}))if(findPlan(versionId)&&(pending.runId===null||typeof pending.runId==='string')&&Number.isSafeInteger(pending.baseRevision)&&pending.baseRevision>=0)clean.deletions[versionId]={runId:pending.runId,baseRevision:pending.baseRevision};
  for(const [key,run] of Object.entries(raw.runs||{})){
   if(findPlan(key)&&run?.versionId===key&&typeof run.startedAt==='string'&&Number.isFinite(Date.parse(run.startedAt))){
+   if(run.active===false){if(typeof run.id==='string')clean.deletions[key]={runId:run.id,baseRevision:run.activityRevision||0};continue;}
+   if(clean.deletions[key])continue;
    clean.runs[key]={versionId:key,startedAt:run.startedAt,id:typeof run.id==='string'?run.id:null,active:run.active!==false,activityRevision:Number.isSafeInteger(run.activityRevision)&&run.activityRevision>=0?run.activityRevision:0};
-   if(typeof run.pendingActivity?.active==='boolean'&&Number.isSafeInteger(run.pendingActivity.baseRevision)&&run.pendingActivity.baseRevision>=0)clean.runs[key].pendingActivity={...run.pendingActivity};
   }
  }
  for(const [key,entry] of Object.entries(raw.entries||{})){
