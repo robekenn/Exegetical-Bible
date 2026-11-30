@@ -40,15 +40,22 @@ do $$declare run uuid; other uuid;begin
  begin perform public.save_reading_plan_progress(run,1,false,'Stale overwrite',0);raise exception 'Stale save overwrote a reflection';exception when serialization_failure then null;end;
  perform public.save_reading_plan_progress(run,1,false,'Updated reflection',1);
  if (select revision from public.reading_plan_progress where run_id=run and session_number=1)<>2 then raise exception 'Revision not incremented';end if;
+ perform public.save_reading_plan_progress(run,2,true,'Keep this reflection',0);
  perform set_config('plans_test.run',run::text,true);
  perform public.set_personal_reading_plan_active(run,false,0);
  if (select is_active from public.reading_plan_runs where id=run) then raise exception 'Quit not saved';end if;
+ if exists(select 1 from public.reading_plan_progress where run_id=run and completed) then raise exception 'Quit preserved completion';end if;
+ if (select reflection from public.reading_plan_progress where run_id=run and session_number=2)<>'Keep this reflection' then raise exception 'Reset erased reflection';end if;
+ begin perform public.save_reading_plan_progress(run,3,true,'Stale completion',0);raise exception 'Quit study accepted completion';exception when serialization_failure then null;end;
+
  if (select reflection from public.reading_plan_progress where run_id=run and session_number=1)<>'Updated reflection' then raise exception 'Quit lost reflection';end if;
  perform public.set_personal_reading_plan_active(run,false,0);
  if (select activity_revision from public.reading_plan_runs where id=run)<>1 then raise exception 'Retry not idempotent';end if;
+ if (select revision from public.reading_plan_progress where run_id=run and session_number=2)<>2 then raise exception 'Quit retry reset twice';end if;
  begin perform public.set_personal_reading_plan_active(run,true,0);raise exception 'Stale status overwrote quit';exception when serialization_failure then null;end;
  perform public.set_personal_reading_plan_active(run,true,1);
  if not (select is_active from public.reading_plan_runs where id=run) then raise exception 'Resume not saved';end if;
+ begin perform public.save_reading_plan_progress(run,2,true,'Stale before reset',1);raise exception 'Old completion restored after restart';exception when serialization_failure then null;end;
  begin update public.reading_plan_runs set owner_id='00000000-0000-4000-8000-000000000132' where id=run;raise exception 'Activity permissions allowed reassignment';exception when insufficient_privilege then null;end;
  begin perform public.set_personal_reading_plan_active('00000000-0000-4000-8000-000000000141',false,0);raise exception 'Personal quit changed group run';exception when raise_exception then if sqlerrm<>'This plan is unavailable' then raise;end if;end;
 

@@ -21,7 +21,10 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
   if(state.loading)throw Error('Your plans are still loading. Try again in a moment.');
   if(!state.runs[versionId]){
    state.runs[versionId]={versionId,id:null,startedAt:new Date().toISOString(),active:true,activityRevision:0,...(owner?{pendingActivity:{active:true,baseRevision:0}}:{})};changed();
-  }else if(state.runs[versionId].active===false)setActivity(versionId,true);
+  }else if(state.runs[versionId].active===false){
+   if(owner&&state.runs[versionId].pendingActivity?.active===false)throw Error('Wait for this study to finish quitting and sync before starting again.');
+   setActivity(versionId,true);
+  }
   return state.runs[versionId];
  }
  function setActivity(versionId,active){
@@ -32,7 +35,17 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
   if(owner)run.pendingActivity={active,baseRevision:run.pendingActivity?.baseRevision??run.activityRevision??0};
   changed();
  }
- function quit(versionId){setActivity(versionId,false);}
+ function quit(versionId){
+  if(!canUse())throw Error('Beta previews are unavailable.');
+  if(state.loading)throw Error('Your plans are still loading. Try again in a moment.');
+  const run=state.runs[versionId];if(!run||run.active===false)return;
+  for(const [k,row]of Object.entries(state.entries))if(row.versionId===versionId){
+   state.entries[k]={...row,completed:false};
+   if(state.pending[k])state.pending[k]={...state.pending[k],entry:{...state.pending[k].entry,completed:false}};
+   if(state.conflicts[k])state.conflicts[k]={...state.conflicts[k],completed:false};
+  }
+  setActivity(versionId,false);
+ }
  function hasPending(){return Boolean(owner)&&(Object.keys(state.pending).length>0||Object.values(state.runs).some(run=>!run.id||run.pendingActivity));}
  function update(versionId,session,patch){
   const plan=findPlan(versionId);
@@ -72,6 +85,20 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
      const rows=await request(client.rpc('set_personal_reading_plan_active',{p_run_id:run.id,p_active:pending.active,p_revision:pending.baseRevision}),id,version);
      if(!current(id,version))return;
      const saved=rows?.[0];if(!saved)throw Error('The plan status could not be saved. Try again.');
+     if(!pending.active){
+      const progress=await request(client.from('reading_plan_progress').select('*').eq('run_id',run.id).eq('user_id',id),id,version);
+      if(!current(id,version))return;
+      for(const row of progress||[]){
+       const k=progressKey(run.versionId,row.session_number),local=state.pending[k];
+       const remote={versionId:run.versionId,session:row.session_number,completed:row.completed,reflection:row.reflection,revision:Number(row.revision),updatedAt:row.updated_at};
+       if(!local)state.entries[k]=remote;
+       else if(!state.conflicts[k]&&local.baseRevision===remote.revision-1){
+        // Only our reset advanced this row; preserve the unsynced reflection.
+        local.baseRevision=remote.revision;local.entry.revision=remote.revision;state.entries[k].revision=remote.revision;
+       }
+       if(state.conflicts[k])state.conflicts[k]=remote;
+      }
+     }
      run.activityRevision=Number(saved.activity_revision);
      if(run.pendingActivity===pending)delete run.pendingActivity;
      else if(run.pendingActivity)run.pendingActivity.baseRevision=run.activityRevision;
@@ -82,6 +109,16 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
      if(!current(id,version))return;
      if(!rows?.[0])throw Error('This plan is unavailable. Retry syncing.');
      run.active=rows[0].is_active!==false;run.activityRevision=Number(rows[0].activity_revision);delete run.pendingActivity;
+     const progress=await request(client.from('reading_plan_progress').select('*').eq('run_id',run.id).eq('user_id',id),id,version);
+     if(!current(id,version))return;
+     for(const row of progress||[]){
+      const k=progressKey(run.versionId,row.session_number),local=state.pending[k];
+      const remote={versionId:run.versionId,session:row.session_number,completed:row.completed,reflection:row.reflection,revision:Number(row.revision),updatedAt:row.updated_at};
+      if(!local)state.entries[k]=remote;
+      else{state.entries[k].completed=remote.completed;local.entry.completed=remote.completed;}
+      if(state.conflicts[k])state.conflicts[k]=remote;
+     }
+
      state.error='This plan changed on another device. Its current status has been restored; your reflections are preserved.';
     }
     persist();
@@ -142,7 +179,7 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
    for(const row of rows||[]){
     if(!findPlan(row.version_id)||!merged.runs[row.version_id])continue;
     const k=progressKey(row.version_id,row.session_number);
-    if(!merged.pending[k])merged.entries[k]={versionId:row.version_id,session:row.session_number,completed:row.completed,reflection:row.reflection,revision:Number(row.revision),updatedAt:row.updated_at};
+    if(!merged.pending[k])merged.entries[k]={versionId:row.version_id,session:row.session_number,completed:merged.runs[row.version_id].pendingActivity?.active===false?false:row.completed,reflection:row.reflection,revision:Number(row.revision),updatedAt:row.updated_at};
    }
    state={...merged,conflicts:{},loading:false,error:'',storageError:false};persist();notify();await flush();
   }catch(error){if(current(id,version)){state.loading=false;state.error=error.message||'Could not load your plans. Retry when you’re connected.';notify();}}
