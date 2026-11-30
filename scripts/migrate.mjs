@@ -11,5 +11,6 @@ try{
  await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;const [exists]=await tx`select exists(select 1 from information_schema.columns where table_schema='public' and table_name='reading_plan_runs' and column_name='is_active') as activity`;if(!exists.activity)await tx.unsafe(await readFile(new URL('../supabase/migrations/20261121170515_personal_plan_activity.sql',import.meta.url),'utf8'));});
  await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;await tx.unsafe(await readFile(new URL('../supabase/migrations/20261130205029_quit_plan_resets_completion.sql',import.meta.url),'utf8'));});
  await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;await tx.unsafe(await readFile(new URL('../supabase/migrations/20261130210107_quit_plan_deletes_personal_data.sql',import.meta.url),'utf8'));});
+ await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;await tx.unsafe(await readFile(new URL('../supabase/migrations/20261130214016_devotional_library_and_full_psalms.sql',import.meta.url),'utf8'));});
  console.log('Account and reading plan database schemas are ready.');
 }finally{await sql.end();}

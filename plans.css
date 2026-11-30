@@ -1,4 +1,18 @@
 /* Plans use the reader's palette, typography and existing account boundary. */
+.plan-kind-filters{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 24px}
+.plan-kind-filters button{padding:8px 16px;border:1px solid var(--line);border-radius:24px;color:var(--muted)}
+.plan-kind-filters button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+.plan-devotional{max-width:68ch;margin:28px auto;font-family:var(--serif);font-size:clamp(19px,2vw,23px);line-height:1.85;overflow-wrap:anywhere}
+.plan-devotional-byline,.plan-reference-note{color:var(--muted);font-size:13px;max-width:75ch}
+.plan-reference-note{border-inline-start:2px solid var(--gold);padding-inline-start:14px}
+.plan-source a{color:var(--accent);text-underline-offset:3px}
+.plan-days-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:20px;font-size:13px;color:var(--muted)}
+.plan-days-pagination button{padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--accent)}
+.plan-days-pagination span{text-align:center}
+.plan-sample{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:24px 0 36px;background:var(--paper)}
+.plan-sample summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:28px;line-height:1.8}
+.plan-sample[open] summary{margin-bottom:24px}
+.plan-sample .plan-devotional{font-size:19px}
 .workspace[hidden],.plans-page[hidden],.plan-reading-bar[hidden]{display:none!important}
 .plans-page{background:var(--bg);min-height:calc(100dvh - 92px)}
 .plans-shell{max-width:1160px;margin:0 auto;padding:52px 40px 70px}
@@ -57,7 +71,7 @@
 #planReflection{font:17px/1.85 var(--serif);min-height:230px;border-radius:11px;padding:20px;background:var(--paper);resize:vertical}
 .plan-reflection-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);margin:9px 0}.plan-reflection-footer small{font-size:11px}
 .plan-session-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:25px 0 32px}.plan-session-actions>.plan-primary{flex:1}.plan-session-pagination{display:flex;height:auto;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:18px}.plan-session-pagination button{font-size:13px;color:var(--accent)}
-.plan-devotional,.plan-questions{font:18px/1.9 var(--serif);margin:32px 0;white-space:pre-wrap}.plan-devotional h2,.plan-questions h2{font-size:27px}
+.plan-questions{font:18px/1.9 var(--serif);margin:32px 0;white-space:pre-wrap}.plan-devotional h2,.plan-questions h2{font-size:27px}
 .plan-conflict-box{padding:20px;border:1px solid var(--gold);border-radius:10px;background:var(--paper)}.plan-conflict-box h3{font-size:22px}.plan-conflict-box p{white-space:pre-wrap;font-size:14px}.plan-conflict-box summary{cursor:pointer;min-height:36px}.plan-conflict-box details{border-block:1px solid var(--line);padding:12px 0}
 .plan-finished{max-width:650px;text-align:center;padding-top:80px}.plan-finished>p:not(.plan-kicker){color:var(--muted);font-size:16px}.plan-finish-mark{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:var(--soft);color:var(--accent);font-size:30px;margin:0 auto 28px}.plan-finished .plan-session-actions{justify-content:center}.plan-finished .plan-session-actions .plan-primary{flex:initial}.plan-finished .plan-sync-notice{justify-content:center}
 .plan-reading-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-bottom:1px solid var(--line);padding:10px 20px;font-size:12px;color:var(--accent)}.plan-reading-bar>span{flex:1;min-width:120px;line-height:1.6}.plan-reading-bar button{font-size:12px;min-height:36px}.plan-reading-bar #planReadingDismiss{font-size:20px;min-width:36px}

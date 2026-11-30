@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {readFile} from 'node:fs/promises';
 import {createPlanStore} from '../plan-store.js';
-import {planCatalog,planProgress,readPlanCache} from '../plan-catalog.js';
+import {planCatalog,findPlan,planProgress,readPlanCache} from '../plan-catalog.js';
 import {setupPlans} from '../plans.js';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -53,9 +53,9 @@ function signed(server,id='first',storage=memory()){
  return {store,storage,account,setUser:id=>{user=id?{id}:null;}};
 }
 
-test('plans contain only reference schedules and progress follows actual session completion',()=>{
- assert.deepEqual(planCatalog.map(p=>p.sessions.length),[16,21,7]);
- for(const plan of planCatalog)for(const session of plan.sessions){assert.equal(session.devotional,null);assert.deepEqual(session.questions,[]);assert.ok(session.passages[0].chapter>0);}
+test('scripture plans retain reference schedules and progress follows actual session completion',()=>{
+ assert.deepEqual(planCatalog.filter(p=>!p.retired&&p.kind==='Scripture reading plan').map(p=>p.sessions.length),[16,21,150]);
+ for(const plan of planCatalog.filter(p=>p.kind==='Scripture reading plan'))for(const session of plan.sessions){assert.equal(session.devotional,null);assert.deepEqual(session.questions,[]);assert.ok(session.passages[0].chapter>0);}
  const p=planCatalog[0];assert.deepEqual(planProgress(p,{'mark-v1:1':{completed:true}}),{completed:1,total:16,percent:6,next:2,finished:false});
  assert.deepEqual(readPlanCache({format:1,runs:{unknown:{versionId:'unknown',startedAt:new Date().toISOString()}},entries:{}}),{runs:{},entries:{},pending:{},deletions:{}});
 });
@@ -125,7 +125,7 @@ async function ui(run,options={}){
 
 test('Plans starts with reading, advances to reflection, and completes one day at a time',async()=>{
  await ui(async({w,d,controller,opened})=>{
-  d.getElementById('plansNav').click();assert.equal(d.querySelectorAll('.plan-card').length,3);
+  d.getElementById('plansNav').click();assert.equal(d.querySelectorAll('.plan-card').length,8);
   d.querySelector('[data-plan-action="explore"][data-version="mark-v1"]').click();assert.equal(d.querySelectorAll('.plan-session-list li').length,16);
   d.querySelector('.plan-overview-start button').click();await tick();assert.equal(opened().book,'MRK');assert.equal(opened().chapter,1);assert.equal(d.getElementById('plansPage').hidden,true);assert.match(d.getElementById('returnToPlan').textContent,/private reflection/);assert.equal(d.getElementById('planReflection'),null);
   d.getElementById('returnToPlan').click();const editor=d.getElementById('planReflection');editor.focus();editor.value='<script>private reflection</script>';editor.dispatchEvent(new w.Event('input'));assert.equal(d.activeElement,editor);assert.equal(d.querySelector('#plansPage script'),null);
@@ -140,7 +140,7 @@ test('mobile Plans navigation opens a plan, returns to reading, and empty filter
  await ui(async({d})=>{
   d.getElementById('mobilePlansButton').click();assert.equal(d.getElementById('mobilePlansButton').getAttribute('aria-current'),'page');
   d.querySelector('[data-filter="finished"]').click();assert.match(d.querySelector('.plan-empty').textContent,/finished plans/);
-  d.querySelector('.plan-empty button').click();assert.equal(d.querySelectorAll('.plan-card').length,3);
+  d.querySelector('.plan-empty button').click();assert.equal(d.querySelectorAll('.plan-card').length,8);
   d.getElementById('mobileReadButton').click();assert.equal(d.getElementById('plansPage').hidden,true);assert.equal(d.querySelector('.workspace').hidden,false);
  });
 });
@@ -162,8 +162,8 @@ test('finishing a plan offers review and sessions can be marked incomplete again
  await ui(async({d,controller})=>{
   for(let number=1;number<=6;number++)controller.store.update('psalms-v1',number,{completed:true});
   d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();await tick();d.getElementById('returnToPlan').click();assert.match(d.querySelector('.plan-session-heading h1').textContent,/139/);
-  d.getElementById('planComplete').click();assert.ok(d.querySelector('.plan-finished'));assert.equal(planProgress(planCatalog[2],controller.store.state.entries).finished,true);
-  d.querySelector('[data-plan-action="explore"]').click();d.querySelector('.plan-session-list li button').click();await tick();d.getElementById('returnToPlan').click();d.getElementById('planIncomplete').click();assert.equal(planProgress(planCatalog[2],controller.store.state.entries).finished,false);
+  d.getElementById('planComplete').click();assert.ok(d.querySelector('.plan-finished'));assert.equal(planProgress(findPlan('psalms-v1'),controller.store.state.entries).finished,true);
+  d.querySelector('[data-plan-action="explore"]').click();d.querySelector('.plan-session-list li button').click();await tick();d.getElementById('returnToPlan').click();d.getElementById('planIncomplete').click();assert.equal(planProgress(findPlan('psalms-v1'),controller.store.state.entries).finished,false);
  });
 });
 
