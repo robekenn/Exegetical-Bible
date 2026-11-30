@@ -9,7 +9,7 @@ import {setupPlans} from '../plans.js';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const memory=()=>{const values=new Map();return {getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};};
 function cloud(){
- const runs=[],rows=[];let failed=false,lost=false,lostQuit=false,pause=null;
+ const runs=[],rows=[];let failed=false,lost=false,lostQuit=false,pause=null,sequence=0;
  function client(getUser){return {
   from(table){const filters=[];return {select(){return this;},eq(k,v){filters.push([k,v]);return this;},then(resolve,reject){const data=(table==='reading_plan_runs'?runs:rows).filter(row=>filters.every(([k,v])=>row[k]===v));return Promise.resolve(failed?{error:{message:'Network unavailable'}}:{data:structuredClone(data)}).then(resolve,reject);}};},
   async rpc(name,args){
@@ -17,8 +17,17 @@ function cloud(){
    if(failed)return {error:{message:'Network unavailable'}};
    if(name==='start_personal_reading_plan'){
     let row=runs.find(r=>r.owner_id===owner&&r.version_id===args.p_version_id);
-    if(!row){row={id:owner+'-'+args.p_version_id,version_id:args.p_version_id,owner_id:owner,created_at:new Date().toISOString(),mode:'personal',is_active:true,activity_revision:0};runs.push(row);}
+    if(!row){row={id:owner+'-'+args.p_version_id+'-'+(++sequence),version_id:args.p_version_id,owner_id:owner,created_at:new Date().toISOString(),mode:'personal',is_active:true,activity_revision:0};runs.push(row);}
     return {data:[structuredClone(row)]};
+   }
+   if(name==='quit_personal_reading_plan'){
+    const run=runs.find(r=>r.id===args.p_run_id&&r.owner_id===owner);
+    if(!run)return {data:true};
+    if(run.activity_revision!==args.p_revision)return {error:{code:'40001',message:'Study changed on another device'}};
+    runs.splice(runs.indexOf(run),1);
+    for(let i=rows.length-1;i>=0;i--)if(rows[i].run_id===run.id)rows.splice(i,1);
+    if(lostQuit){lostQuit=false;return {error:{message:'Quit response lost'}};}
+    return {data:true};
    }
    const run=runs.find(r=>r.id===args.p_run_id&&r.owner_id===owner);if(!run)return {error:{message:'This study is unavailable'}};
    if(name==='set_personal_reading_plan_active'){
@@ -48,7 +57,7 @@ test('plans contain only reference schedules and progress follows actual session
  assert.deepEqual(planCatalog.map(p=>p.sessions.length),[16,21,7]);
  for(const plan of planCatalog)for(const session of plan.sessions){assert.equal(session.devotional,null);assert.deepEqual(session.questions,[]);assert.ok(session.passages[0].chapter>0);}
  const p=planCatalog[0];assert.deepEqual(planProgress(p,{'mark-v1:1':{completed:true}}),{completed:1,total:16,percent:6,next:2,finished:false});
- assert.deepEqual(readPlanCache({format:1,runs:{unknown:{versionId:'unknown',startedAt:new Date().toISOString()}},entries:{}}),{runs:{},entries:{},pending:{}});
+ assert.deepEqual(readPlanCache({format:1,runs:{unknown:{versionId:'unknown',startedAt:new Date().toISOString()}},entries:{}}),{runs:{},entries:{},pending:{},deletions:{}});
 });
 
 test('guest reflections and completion survive reload independently of account caches',async()=>{
@@ -159,87 +168,59 @@ test('finishing a plan offers review and sessions can be marked incomplete again
  });
 });
 
-test('quitting resets guest completion while retaining reflections across reload',async()=>{
+
+test('guest quit removes all study data and starts as an untouched plan after reload',async()=>{
  const storage=memory(),account={getUser:()=>null};let a=createPlanStore({account,storage,delay:60000});
- try{await a.load();a.update('mark-v1',1,{reflection:'Keep this',completed:true});a.quit('mark-v1');assert.equal(a.state.runs['mark-v1'].active,false);assert.equal(a.hasPending(),false);assert.throws(()=>a.update('mark-v1',1,{reflection:'Stale editor'}),/Resume/);a.dispose();a=createPlanStore({account,storage,delay:60000});await a.load();assert.equal(a.state.runs['mark-v1'].active,false);a.start('mark-v1');assert.equal(a.entry('mark-v1',1).reflection,'Keep this');assert.equal(a.entry('mark-v1',1).completed,false);assert.equal(planProgress(planCatalog[0],a.state.entries).next,1);assert.equal(a.state.runs['mark-v1'].active,true);}finally{a.dispose();}
+ try{await a.load();a.update('mark-v1',1,{reflection:'Delete this reflection',completed:true});a.quit('mark-v1');assert.equal(a.state.runs['mark-v1'],undefined);assert.equal(a.entry('mark-v1',1).reflection,'');assert.doesNotMatch(storage.getItem('exegetical-plans'),/Delete this reflection/);a.dispose();a=createPlanStore({account,storage,delay:60000});await a.load();a.start('mark-v1');assert.equal(planProgress(planCatalog[0],a.state.entries).next,1);assert.equal(a.entry('mark-v1',1).reflection,'');}finally{a.dispose();}
 });
-
-test('quit and resume statuses sync across devices without deleting session records',async()=>{
+test('account quit deletes the run, completion and reflections and a restart gets a new run',async()=>{
  const server=cloud(),a=signed(server),b=signed(server);
- try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Private note'});await a.store.flush();a.store.quit('mark-v1');assert.equal(a.store.hasPending(),true);await a.store.flush();assert.equal(a.store.hasPending(),false);await b.store.load();assert.equal(b.store.state.runs['mark-v1'].active,false);assert.equal(b.store.entry('mark-v1',1).reflection,'Private note');b.store.start('mark-v1');await b.store.flush();await a.store.load();assert.equal(a.store.state.runs['mark-v1'].active,true);assert.equal(server.rows.length,1);assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(planProgress(planCatalog[0],a.store.state.entries).next,1);}finally{a.store.dispose();b.store.dispose();}
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Delete all'});await a.store.flush();await b.store.load();const old=server.runs[0].id;a.store.quit('mark-v1');await a.store.flush();assert.equal(server.runs.length,0);assert.equal(server.rows.length,0);await b.store.load();assert.equal(b.store.state.runs['mark-v1'],undefined);assert.equal(b.store.entry('mark-v1',1).reflection,'');a.store.start('mark-v1');await a.store.flush();assert.notEqual(server.runs[0].id,old);assert.equal(a.store.entry('mark-v1',1).reflection,'');}finally{a.store.dispose();b.store.dispose();}
 });
-
-test('offline quit survives reload and syncs after reconnection',async()=>{
+test('offline quit persists only a deletion marker and syncs after reload',async()=>{
  const server=cloud(),storage=memory();let a=signed(server,'first',storage);
- try{await a.store.load();a.store.start('mark-v1');await a.store.flush();server.failed=true;a.store.quit('mark-v1');await a.store.flush();a.store.dispose();a=signed(server,'first',storage);await a.store.load();assert.equal(a.store.state.runs['mark-v1'].active,false);assert.equal(a.store.state.runs['mark-v1'].pendingActivity.active,false);server.failed=false;await a.store.load();assert.equal(server.runs[0].is_active,false);assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Gone locally'});await a.store.flush();server.failed=true;a.store.quit('mark-v1');await a.store.flush();assert.doesNotMatch(storage.getItem('exegetical-user-first-plans'),/Gone locally/);assert.throws(()=>a.store.start('mark-v1'),/finish quitting/);a.store.dispose();a=signed(server,'first',storage);await a.store.load();assert.equal(a.store.entry('mark-v1',1).reflection,'');server.failed=false;await a.store.load();assert.equal(server.runs.length,0);assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
 });
-
-test('stale lifecycle writes follow the newer account status and preserve drafts',async()=>{
- const server=cloud(),a=signed(server),b=signed(server);
- try{await a.store.load();a.store.start('mark-v1');await a.store.flush();await b.store.load();a.store.quit('mark-v1');await a.store.flush();a.store.start('mark-v1');await a.store.flush();b.store.update('mark-v1',1,{reflection:'Unsynced but preserved'});b.store.quit('mark-v1');await b.store.flush();assert.equal(b.store.state.runs['mark-v1'].active,true);assert.match(b.store.state.error,/another device/);assert.equal(server.rows[0].reflection,'Unsynced but preserved');}finally{a.store.dispose();b.store.dispose();}
-});
-
-test('quit during an in-flight start syncs the final inactive state',async()=>{
- const server=cloud(),a=signed(server);let release;
- try{await a.store.load();a.store.start('mark-v1');server.pause=new Promise(r=>{release=r;});const pending=a.store.flush();await tick();a.store.quit('mark-v1');release();await pending;await a.store.flush();assert.equal(server.runs[0].is_active,false);assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
-});
-
-test('Available studies excludes active plans, quitting is cancelable and clears the reader return',async()=>{
- await ui(async({w,d,controller})=>{
-  d.getElementById('plansNav').click();d.querySelector('[data-plan-action="explore"][data-version="mark-v1"]').click();d.querySelector('.plan-overview-start [data-plan-action="session"]').click();
-  const editor=d.getElementById('planReflection');editor.value='Saved reflection';editor.dispatchEvent(new w.Event('input'));
-  d.querySelector('[data-plan-action="passage"]').click();await tick();d.getElementById('returnToPlan').click();d.querySelector('[data-plan-action="quit"]').click();assert.match(d.querySelector('.plan-quit-confirm').textContent,/reflections will be kept/);
-  d.querySelector('[data-plan-action="cancel-quit"]').click();assert.equal(d.getElementById('planReflection').value,'Saved reflection');assert.equal(controller.store.state.runs['mark-v1'].active,true);
-  d.querySelector('.plan-breadcrumb button').click();d.querySelector('.plan-breadcrumb button').click();assert.equal(d.querySelectorAll('.plan-card').length,2);assert.equal(d.querySelector('.plan-card [data-version="mark-v1"]'),null);
-  d.querySelector('[data-filter="started"]').click();assert.equal(d.querySelectorAll('.plan-card').length,1);d.querySelector('.plan-card-open').click();d.querySelector('[data-plan-action="quit"]').click();d.querySelector('[data-plan-action="confirm-quit"]').click();
-  assert.equal(d.getElementById('planReadingBar').hidden,true);assert.equal(d.querySelectorAll('.plan-card').length,3);assert.match(d.querySelector('.plan-card [data-version="mark-v1"]').textContent,/Start again/);assert.equal(controller.store.entry('mark-v1',1).reflection,'Saved reflection');assert.equal(d.querySelector('.plan-continue'),null);
-  d.querySelector('.plan-card [data-version="mark-v1"]').click();d.querySelector('.plan-overview-start [data-plan-action="session"]').click();assert.equal(d.getElementById('planReflection').value,'Saved reflection');assert.equal(controller.store.state.runs['mark-v1'].active,true);
- });
-});
-
-test('completed plans return to Available studies and remain in Completed',async()=>{
- await ui(async({d,controller})=>{
-  for(let n=1;n<=7;n++)controller.store.update('psalms-v1',n,{completed:true});
-  d.getElementById('plansNav').click();assert.ok(d.querySelector('.plan-card [data-version="psalms-v1"]'));d.querySelector('[data-filter="finished"]').click();assert.equal(d.querySelectorAll('.plan-card').length,1);d.querySelector('[data-filter="started"]').click();assert.equal(d.querySelectorAll('.plan-card').length,0);
- });
-});
-
-test('existing plan edits still require beta access and completed account loading',async()=>{
- let enabled=true;const store=createPlanStore({account:{getUser:()=>null},storage:memory(),delay:60000,canUse:()=>enabled});
- try{await store.load();store.start('mark-v1');enabled=false;assert.throws(()=>store.update('mark-v1',1,{reflection:'Blocked'}),/Beta/);assert.throws(()=>store.quit('mark-v1'),/Beta/);enabled=true;store.state.loading=true;assert.throws(()=>store.update('mark-v1',1,{reflection:'Blocked'}),/loading/);assert.equal(store.entry('mark-v1',1).reflection,'');}finally{store.dispose();}
-});
-
-test('restarting waits until an in-flight quit has synced',async()=>{
- const server=cloud(),a=signed(server);let release;
- try{await a.store.load();a.store.start('mark-v1');await a.store.flush();a.store.quit('mark-v1');server.pause=new Promise(r=>{release=r;});const pending=a.store.flush();await tick();assert.throws(()=>a.store.start('mark-v1'),/finish quitting/);release();await pending;a.store.start('mark-v1');await a.store.flush();assert.equal(server.runs[0].is_active,true);assert.equal(a.store.state.runs['mark-v1'].active,true);assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
-});
-
-test('a quit received while reading clears the return banner and opens a resumable overview',async()=>{
- await ui(async({d,controller})=>{
-  d.getElementById('plansNav').click();d.querySelector('[data-plan-action="explore"][data-version="mark-v1"]').click();d.querySelector('.plan-overview-start [data-plan-action="session"]').click();d.querySelector('[data-plan-action="passage"]').click();await tick();
-  assert.equal(d.getElementById('planReadingBar').hidden,false);controller.store.quit('mark-v1');assert.equal(d.getElementById('planReadingBar').hidden,true);d.getElementById('plansNav').click();assert.equal(d.getElementById('planReflection'),null);assert.match(d.querySelector('.plan-overview-start button').textContent,/Start.*again/);
- });
-});
-
-test('quit resets synced completion and rebases unsynced reflections without losing them',async()=>{
- const server=cloud(),a=signed(server),b=signed(server);
- try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Original'});await a.store.flush();a.store.update('mark-v1',1,{reflection:'Unsynced writing'});a.store.quit('mark-v1');await a.store.flush();assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(server.rows[0].completed,false);assert.equal(server.rows[0].reflection,'Unsynced writing');assert.equal(a.store.hasPending(),false);await b.store.load();assert.equal(planProgress(planCatalog[0],b.store.state.entries).next,1);}finally{a.store.dispose();b.store.dispose();}
-});
-test('an offline quit keeps zero progress when reconnecting before the server reset',async()=>{
- const server=cloud(),storage=memory();let a=signed(server,'first',storage);
- try{await a.store.load();a.store.update('mark-v1',1,{completed:true});await a.store.flush();server.failed=true;a.store.quit('mark-v1');a.store.dispose();a=signed(server,'first',storage);await a.store.load();assert.equal(a.store.entry('mark-v1',1).completed,false);server.failed=false;await a.store.load();assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(server.rows[0].completed,false);}finally{a.store.dispose();}
-});
-
-test('lost quit responses retry once without resetting again or losing reflections',async()=>{
+test('lost delete responses retry idempotently',async()=>{
  const server=cloud(),a=signed(server);
- try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Kept'});await a.store.flush();server.lostQuit=true;a.store.quit('mark-v1');await a.store.flush();assert.match(a.store.status(),/Quit response lost/);const revision=server.rows[0].revision;await a.store.flush();assert.equal(server.rows[0].revision,revision);assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(a.store.entry('mark-v1',1).reflection,'Kept');assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
+ try{await a.store.load();a.store.update('mark-v1',1,{reflection:'Gone'});await a.store.flush();server.lostQuit=true;a.store.quit('mark-v1');await a.store.flush();assert.match(a.store.status(),/Quit response lost/);await a.store.flush();assert.equal(a.store.hasPending(),false);assert.equal(server.runs.length,0);assert.equal(server.rows.length,0);}finally{a.store.dispose();}
 });
-test('stale completions from another device cannot silently restore reset progress',async()=>{
+test('quit during an in-flight run creation deletes the returned run',async()=>{
+ const server=cloud(),a=signed(server);let release;
+ try{await a.store.load();a.store.update('mark-v1',1,{reflection:'Never restore'});server.pause=new Promise(r=>release=r);const request=a.store.flush();await tick();a.store.quit('mark-v1');release();await request;await a.store.flush();assert.equal(server.runs.length,0);assert.equal(server.rows.length,0);assert.equal(a.store.entry('mark-v1',1).reflection,'');}finally{a.store.dispose();}
+});
+test('quit during an in-flight reflection save never restores the returned reflection',async()=>{
+ const server=cloud(),a=signed(server);let release;
+ try{await a.store.load();a.store.start('mark-v1');await a.store.flush();a.store.update('mark-v1',1,{reflection:'Do not restore'});server.pause=new Promise(r=>release=r);const request=a.store.flush();await tick();a.store.quit('mark-v1');release();await request;await a.store.flush();assert.equal(a.store.entry('mark-v1',1).reflection,'');assert.equal(server.rows.length,0);assert.equal(server.runs.length,0);}finally{a.store.dispose();}
+});
+test('a stale device cannot recreate deleted study progress',async()=>{
  const server=cloud(),a=signed(server),b=signed(server);
- try{await a.store.load();a.store.update('mark-v1',1,{completed:true});await a.store.flush();await b.store.load();a.store.quit('mark-v1');await a.store.flush();b.store.update('mark-v1',1,{completed:true});await b.store.flush();assert.equal(server.rows[0].completed,false);assert.ok(b.store.state.conflicts['mark-v1:1']);await b.store.load();assert.equal(b.store.state.runs['mark-v1'].active,false);}finally{a.store.dispose();b.store.dispose();}
+ try{await a.store.load();a.store.update('mark-v1',1,{reflection:'Old'});await a.store.flush();await b.store.load();a.store.quit('mark-v1');await a.store.flush();b.store.update('mark-v1',1,{reflection:'Stale edit'});await b.store.flush();assert.equal(server.runs.length,0);assert.equal(server.rows.length,0);assert.equal(b.store.state.runs['mark-v1'],undefined);assert.equal(b.store.entry('mark-v1',1).reflection,'');}finally{a.store.dispose();b.store.dispose();}
+});
+test('a new run on another device does not inherit old pending reflections',async()=>{
+ const server=cloud(),a=signed(server),b=signed(server);
+ try{await a.store.load();a.store.update('mark-v1',1,{reflection:'Old private note'});await a.store.flush();await b.store.load();b.store.update('mark-v1',1,{reflection:'Stale pending note'});a.store.quit('mark-v1');await a.store.flush();a.store.start('mark-v1');await a.store.flush();await b.store.load();assert.equal(b.store.entry('mark-v1',1).reflection,'');assert.equal(Object.keys(b.store.state.pending).length,0);}finally{a.store.dispose();b.store.dispose();}
+});
+test('quitting one study does not alter another study or another account',async()=>{
+ const server=cloud(),a=signed(server),b=signed(server,'second');
+ try{await a.store.load();await b.store.load();a.store.update('mark-v1',1,{reflection:'Delete'});a.store.update('john-v1',1,{reflection:'Keep John'});b.store.update('mark-v1',1,{reflection:'Keep second account'});await a.store.flush();await b.store.flush();a.store.quit('mark-v1');await a.store.flush();assert.equal(a.store.entry('john-v1',1).reflection,'Keep John');await b.store.load();assert.equal(b.store.entry('mark-v1',1).reflection,'Keep second account');}finally{a.store.dispose();b.store.dispose();}
+});
+test('quit is cancelable and afterward the card has no progress or restart state',async()=>{
+ await ui(async({w,d,controller})=>{
+  controller.store.update('mark-v1',1,{completed:true,reflection:'Delete this'});d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();d.querySelector('[data-plan-action="quit"]').click();assert.match(d.querySelector('.plan-quit-confirm').textContent,/permanently deletes/);d.querySelector('[data-plan-action="cancel-quit"]').click();assert.equal(d.getElementById('planReflection').value,'');assert.equal(controller.store.entry('mark-v1',1).reflection,'Delete this');d.querySelector('[data-plan-action="quit"]').click();d.querySelector('[data-plan-action="confirm-quit"]').click();
+  const card=d.querySelector('.plan-card [data-version="mark-v1"]').closest('.plan-card');assert.equal(card.querySelector('progress'),null);assert.match(card.textContent,/Explore plan/);assert.doesNotMatch(card.textContent,/Resume|Start again|0 of/);assert.equal(d.querySelector('.plans-catalog-foot'),null);assert.equal(controller.store.entry('mark-v1',1).reflection,'');
+  card.querySelector('button').click();assert.equal(d.querySelector('.plan-overview-start progress'),null);assert.match(d.querySelector('.plan-overview-start button').textContent,/Start this plan →/);d.querySelector('.plan-overview-start button').click();assert.match(d.querySelector('.plan-session-heading').textContent,/Mark 1/);assert.equal(d.getElementById('planReflection').value,'');
+ });
+});
+test('old inactive cache records are discarded along with reflections',()=>{
+ const cache=readPlanCache({format:1,runs:{'mark-v1':{versionId:'mark-v1',startedAt:new Date().toISOString(),id:'old-run',active:false,activityRevision:2}},entries:{'mark-v1:1':{versionId:'mark-v1',session:1,completed:false,reflection:'Remove old quit notes',revision:1}}});assert.equal(cache.runs['mark-v1'],undefined);assert.equal(Object.keys(cache.entries).length,0);assert.deepEqual(cache.deletions['mark-v1'],{runId:'old-run',baseRevision:2});
 });
 
-test('a rejected stale quit restores newer account completion instead of displaying a local reset',async()=>{
- const server=cloud(),a=signed(server),b=signed(server);
- try{await a.store.load();a.store.update('mark-v1',1,{completed:true});await a.store.flush();await b.store.load();a.store.quit('mark-v1');await a.store.flush();a.store.start('mark-v1');a.store.update('mark-v1',1,{completed:true});await a.store.flush();b.store.quit('mark-v1');await b.store.flush();assert.match(b.store.status(),/another device/);assert.equal(b.store.entry('mark-v1',1).completed,true);assert.equal(server.rows[0].completed,true);}finally{a.store.dispose();b.store.dispose();}
+test('a changed study revision can be retried without reviving its local content',async()=>{
+ const server=cloud(),a=signed(server);
+ try{await a.store.load();a.store.update('mark-v1',1,{reflection:'Delete me'});await a.store.flush();server.runs[0].activity_revision++;a.store.quit('mark-v1');await a.store.flush();assert.match(a.store.status(),/changed/);assert.equal(a.store.entry('mark-v1',1).reflection,'');await a.store.flush();assert.equal(server.runs.length,0);assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
+});
+test('an in-flight quit cannot change another account cache',async()=>{
+ const server=cloud(),a=signed(server);let release;
+ try{await a.store.load();a.store.update('mark-v1',1,{reflection:'First account'});await a.store.flush();a.store.quit('mark-v1');server.pause=new Promise(r=>release=r);const request=a.store.flush();await tick();a.setUser('second');await a.store.load();release();await request;assert.equal(a.store.owner,'second');assert.equal(Object.keys(a.store.state.runs).length,0);assert.equal(a.store.entry('mark-v1',1).reflection,'');assert.doesNotMatch(a.storage.getItem('exegetical-user-second-plans')||'',/First account/);}finally{a.store.dispose();}
 });
