@@ -100,7 +100,15 @@ function renderBooks(){bookNavigation?.render();}
 function selectors(){ $('bookSelect').innerHTML=state.books.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');$('bookSelect').value=state.book;const b=book();$('chapterSelect').innerHTML=Array.from({length:b?.numberOfChapters||1},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');$('chapterSelect').value=state.chapter;renderBooks();}
 async function getBooks(){const d=await api(`${state.translation}/books.json`);state.books=d.books;if(!book())state.book=state.books[0].id;state.chapter=Math.max(1,Math.min(state.chapter,book().numberOfChapters));selectors();}
 function position(){save('exegetical-position',{book:state.book,chapter:state.chapter,translation:state.translation});const u=new URL(location.href);u.searchParams.set('book',state.book);u.searchParams.set('chapter',state.chapter);const [first,last]=activeRange();u.searchParams.set('verse',first);if(last>first)u.searchParams.set('endVerse',last);else u.searchParams.delete('endVerse');u.searchParams.set('translation',state.translation);history.replaceState(null,'',u);}
-async function navigate(b,c,verse,end=verse,prepared=null){state.book=b;state.chapter=c;state.verse=verse??1;selectors();await loadChapter(verse===undefined?null:[verse,end],prepared,false,verse!==undefined);}
+function allowPassageNavigation(book,chapter,verse,endVerse=verse,source='reader'){
+ return document.dispatchEvent(new CustomEvent('study-before-navigate',{cancelable:true,detail:{book,chapter,verse,endVerse,source}}));
+}
+async function navigate(b,c,verse,end=verse,prepared=null){
+ if(!allowPassageNavigation(b,c,verse,end)){selectors();return false;}
+ state.book=b;state.chapter=c;state.verse=verse??1;selectors();
+ await loadChapter(verse===undefined?null:[verse,end],prepared,false,verse!==undefined);
+ return Boolean(state.data&&state.book===b&&state.chapter===c);
+}
 async function loadChapter(range=null,prepared=null,cleared=false,reveal=false){selectedRange=null;selectionCleared=cleared;resetVerseTap();state.data=null;$('passageHighlights').hidden=true;const id=++loadId;++studyId;$('chapterText').setAttribute('aria-busy','true');$('chapterText').innerHTML='<div class="passage-skeleton" role="status" aria-label="Loading passage"><span class="sr-only">Opening the passage…</span>'+Array.from({length:9},()=>'<div class="skeleton-line" aria-hidden="true"></div>').join('')+'</div>';$('studyBody').innerHTML='<p class="loading">Loading study resources…</p>';$('chapterTitle').innerHTML=`${esc(book()?.name||state.book)} <span>${state.chapter}</span>`;$('bookSubtitle').textContent=['MAT','MRK','LUK','JHN'].includes(state.book)?'THE GOSPEL ACCORDING TO':'THE BOOK OF';$('previous').disabled=true;$('next').disabled=true;try{const d=prepared||await api(`${state.translation}/${state.book}/${state.chapter}.json`);if(id!==loadId)return;state.data=d;if(!verses().some(v=>v.number===state.verse))state.verse=verses().find(v=>Array.isArray(range)&&inRange(v.number,range))?.number||verses()[0]?.number||1;if(Array.isArray(range)&&range[0]<range[1]&&inRange(state.verse,range))selectedRange=range;const t=d.translation;$('translationName').textContent=t.englishName||t.name;$('translationButton').textContent=(t.shortName||t.id)+' ▾';$('chapterText').dir=t.textDirection||'ltr';$('translationCredit').innerHTML=`${esc(t.name)} · <a href="${safeURL(t.licenseUrl||t.website)}" target="_blank" rel="noopener noreferrer">Translation source & license ↗</a>${t.licenseNotice?'<br>'+esc(flatten(t.licenseNotice)):''}`;$('chapterPosition').textContent=`Chapter ${state.chapter} of ${book().numberOfChapters}`;const idx=state.books.indexOf(book());$('previous').disabled=idx===0&&state.chapter===1;$('next').disabled=idx===state.books.length-1&&state.chapter===book().numberOfChapters;renderChapter();reportBibleView(d);position();renderStudy();if(reveal)revealPassage(range);}catch(e){if(id!==loadId)return;state.data=null;showError($('chapterText'),e,()=>loadChapter(range,null,cleared,reveal));$('studyBody').textContent='Open a passage to begin studying.';}finally{if(id===loadId)$('chapterText').removeAttribute('aria-busy');}}
 function revealPassage(range,notify=true){
  const available=verses().filter(v=>inRange(v.number,range));
@@ -393,7 +401,7 @@ function focusReadingVerse(){
 }
 if(relatedBack)relatedBack.onclick=async()=>{
  const origin=relatedOrigin;
- if(!origin)return;
+ if(!origin||!allowPassageNavigation(origin.book,origin.chapter,...origin.range))return;
  relatedOrigin=null;
  relatedBack.hidden=true;
  closeStudyForRelatedJump();
@@ -497,7 +505,7 @@ async function renderRelated(root,quote,passage,id){
       <p class="attribution">${translation.licenseNotice?esc(flatten(translation.licenseNotice))+' · ':''}<a href="${safeURL(translation.licenseUrl||translation.website)}" target="_blank" rel="noopener noreferrer">Translation source &amp; license ↗</a></p>
       <button type="button" class="primary">Open in reader</button>`;
      preview.querySelector('button').onclick=async()=>{
-      if(id!==studyId)return;
+      if(id!==studyId||!allowPassageNavigation(book,chapter,...range))return;
       relatedOrigin??={book:state.book,chapter:state.chapter,range:activeRange(),translation:state.translation,books:state.books};
       relatedBack.hidden=false;
       closeStudyForRelatedJump();
@@ -935,7 +943,7 @@ async function switchReadingTranslation(translation,editionName,root){
    open.type='button';
    open.textContent='Open selected chapter';
    open.onclick=()=>{
-    if(!isCurrent())return;
+    if(!isCurrent()||!allowPassageNavigation(bookSelect.value,Number(chapterSelect.value)))return;
     $('modal').close();
     state.translation=translation;
     state.books=books;
@@ -1052,6 +1060,7 @@ function openVerseSearch(query,root,beforeOpen=()=>{},testament='all'){
    if(!isCurrent())return;
    const book=books.find(book=>book.id===result.book);
    if(!book||result.chapter>book.numberOfChapters)throw Error('This result is unavailable in that edition.');
+   if(!allowPassageNavigation(result.book,result.chapter,result.verse))return;
    state.translation=translation;
    state.books=books;
    beforeOpen();
@@ -1299,7 +1308,7 @@ function renderHighlightCards(list,passages,onTagsSaved){
     return;
    }
    $('modal').close();
-   await navigate(passage.book,passage.chapter,passage.first,passage.last);
+   if(await navigate(passage.book,passage.chapter,passage.first,passage.last)===false)return;
    if(study&&state.data&&state.book===passage.book&&state.chapter===passage.chapter&&inRange(state.verse,[passage.first,passage.last]))openPassageStudy();
   }
   card.querySelector('[data-highlight-passage]').onclick=()=>readHighlight();
@@ -1457,7 +1466,7 @@ function notebook(){
    }
    $('modal').close();
    selectStudyTab('notes');
-   await navigate(note.book,note.chapter,note.verse,note.endVerse);
+   if(await navigate(note.book,note.chapter,note.verse,note.endVerse)===false)return;
    if(state.data&&state.book===note.book&&state.chapter===note.chapter)openPassageStudy();
   });
  }
@@ -1553,7 +1562,7 @@ async function applyAccountPreferences(p){
  const books=await api(`${p.translation}/books.json`);
  if(revision!==loadId||editionRequest!==translationRequest||currentVerse!==state.verse)return;
  const target=books.books.find(b=>b.id===p.book)||books.books.find(b=>b.id===state.book);
- if(!target)return;
+ if(!target||!allowPassageNavigation(target.id,Math.max(1,Math.min(Number(p.chapter)||1,target.numberOfChapters)),undefined,undefined,'preferences'))return;
  state.translation=p.translation;
  state.books=books.books;
  await navigate(target.id,Math.max(1,Math.min(Number(p.chapter)||1,target.numberOfChapters)));
@@ -1591,14 +1600,13 @@ async function start(){
  });
  if(account.config.esvEnabled&&!state.translations.some(t=>t.id==='ESV'))state.translations.unshift({id:'ESV',name:'English Standard Version',englishName:'English Standard Version',shortName:'ESV',language:'eng',languageEnglishName:'English'});
  const beta=setupBetaAccess({account,toast});
- setupPlans({account,esc,toast,canPreview:()=>beta.enabled,getTranslation:()=>state.data?.translation?.shortName||state.translation,openPassage:async passage=>{
+ setupPlans({account,esc,toast,canPreview:()=>beta.enabled,getCurrentPassage:()=>({book:state.book,chapter:state.chapter,verse:state.verse}),getTranslation:()=>state.data?.translation?.shortName||state.translation,openPassage:async passage=>{
   const available=state.books.find(book=>book.id===passage.book);
   if(!available||passage.chapter>available.numberOfChapters){toast(`${passage.bookName} ${passage.chapter} is not available in this translation. Choose another translation in the reader, then return to your plan.`);return false;}
-  await navigate(passage.book,passage.chapter);
-  return true;
+  return navigate(passage.book,passage.chapter,passage.verse??passage.first,passage.endVerse??passage.last??passage.verse??passage.first);
  }});
  trackStudyActivity(account);
- createCommunity({activityEnabled:true,account,state,esc,modal,toast,currentPassage:()=>{const [verse,endVerse]=activeRange();return {book:state.book,chapter:state.chapter,verse,endVerse,translation:state.translation};},openVerse:async v=>{if(state.translations.some(t=>t.id===v.translation)){state.translation=v.translation;await getBooks();}if(state.books.some(b=>b.id===v.book))navigate(v.book,Math.min(Number(v.chapter),state.books.find(b=>b.id===v.book).numberOfChapters),Number(v.verse),Number(v.endVerse||v.verse));else toast('This book is not available in the selected translation.');}});
+ createCommunity({activityEnabled:true,account,state,esc,modal,toast,currentPassage:()=>{const [verse,endVerse]=activeRange();return {book:state.book,chapter:state.chapter,verse,endVerse,translation:state.translation};},openVerse:async v=>{if(!allowPassageNavigation(v.book,Number(v.chapter),Number(v.verse),Number(v.endVerse||v.verse)))return;if(state.translations.some(t=>t.id===v.translation)){state.translation=v.translation;await getBooks();}if(state.books.some(b=>b.id===v.book))navigate(v.book,Math.min(Number(v.chapter),state.books.find(b=>b.id===v.book).numberOfChapters),Number(v.verse),Number(v.endVerse||v.verse));else toast('This book is not available in the selected translation.');}});
  if(new URLSearchParams(location.search).get('invite')==='1'){
   const url=new URL(location.href);
   url.searchParams.delete('invite');

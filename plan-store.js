@@ -23,6 +23,13 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
   if(!state.runs[versionId]){state.runs[versionId]={versionId,id:null,startedAt:new Date().toISOString(),active:true,activityRevision:0};changed();}
   return state.runs[versionId];
  }
+ function setCursor(versionId,session,stepId,active=true){
+  if(!canUse())throw Error('Beta previews are unavailable.');
+  if(state.loading)throw Error('Your plans are still loading. Try again in a moment.');
+  const run=state.runs[versionId];
+  if(!run||!findPlan(versionId)?.sessions.some(s=>s.number===session)||!/^[a-zA-Z0-9_-]{1,80}$/.test(stepId))throw Error('This study step is unavailable.');
+  run.cursor={session,stepId,active};changed();
+ }
  function forget(versionId){
   delete state.runs[versionId];
   for(const collection of [state.entries,state.pending,state.conflicts])for(const [k,value]of Object.entries(collection))if((value.entry||value).versionId===versionId)delete collection[k];
@@ -156,7 +163,7 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
    }
    for(const run of runs||[]){
     if(!findPlan(run.version_id)||merged.deletions[run.version_id])continue;
-    merged.runs[run.version_id]={versionId:run.version_id,id:run.id,startedAt:run.created_at,active:true,activityRevision:Number(run.activity_revision)||0};
+    merged.runs[run.version_id]={versionId:run.version_id,id:run.id,startedAt:run.created_at,active:true,activityRevision:Number(run.activity_revision)||0,...(merged.runs[run.version_id]?.cursor?{cursor:merged.runs[run.version_id].cursor}:{})};
    }
    // Clean rows follow the account; offline edits stay local until their revision is accepted.
    for(const k of Object.keys(merged.entries))if(!merged.pending[k]&&merged.runs[merged.entries[k].versionId]?.id)delete merged.entries[k];
@@ -197,5 +204,5 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
   return 'Saved to your account';
  }
  function refresh(){if(!state.loading&&!running&&!hasPending())load();else flush();}
- return {get state(){return state;},get owner(){return owner;},load,flush,start,quit,hasPending,update,entry,resolve,importGuest,guestAvailable,status,refresh,dispose(){disposed=true;epoch++;clearTimeout(timer);}};
+ return {get state(){return state;},get owner(){return owner;},load,flush,start,setCursor,quit,hasPending,update,entry,resolve,importGuest,guestAvailable,status,refresh,dispose(){disposed=true;epoch++;clearTimeout(timer);}};
 }
