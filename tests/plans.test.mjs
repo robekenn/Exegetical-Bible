@@ -9,7 +9,7 @@ import {setupPlans} from '../plans.js';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const memory=()=>{const values=new Map();return {getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};};
 function cloud(){
- const runs=[],rows=[];let failed=false,lost=false,pause=null;
+ const runs=[],rows=[];let failed=false,lost=false,lostQuit=false,pause=null;
  function client(getUser){return {
   from(table){const filters=[];return {select(){return this;},eq(k,v){filters.push([k,v]);return this;},then(resolve,reject){const data=(table==='reading_plan_runs'?runs:rows).filter(row=>filters.every(([k,v])=>row[k]===v));return Promise.resolve(failed?{error:{message:'Network unavailable'}}:{data:structuredClone(data)}).then(resolve,reject);}};},
   async rpc(name,args){
@@ -23,9 +23,11 @@ function cloud(){
    const run=runs.find(r=>r.id===args.p_run_id&&r.owner_id===owner);if(!run)return {error:{message:'This study is unavailable'}};
    if(name==='set_personal_reading_plan_active'){
     if(run.activity_revision!==args.p_revision&&run.is_active!==args.p_active)return {error:{code:'40001',message:'This plan changed on another device'}};
-    if(run.is_active!==args.p_active){run.is_active=args.p_active;run.activity_revision++;}
+    if(run.is_active!==args.p_active){run.is_active=args.p_active;run.activity_revision++;if(!args.p_active)for(const entry of rows.filter(r=>r.run_id===run.id)){entry.completed=false;entry.revision++;}}
+    if(lostQuit&&!args.p_active){lostQuit=false;return {error:{message:'Quit response lost'}};}
     return {data:[structuredClone(run)]};
    }
+   if(!run.is_active&&args.p_completed)return {error:{code:'40001',message:'Study was quit'}};
    let row=rows.find(r=>r.run_id===run.id&&r.session_number===args.p_session);
    if((row?.revision||0)!==args.p_revision)return {error:{code:'40001',message:'This session changed on another device'}};
    if(!row){row={run_id:run.id,version_id:run.version_id,user_id:owner,session_number:args.p_session,revision:0};rows.push(row);}
@@ -34,7 +36,7 @@ function cloud(){
    return {data:[structuredClone(row)]};
   }
  };}
- return {client,runs,rows,set failed(v){failed=v;},set lost(v){lost=v;},set pause(v){pause=v;}};
+ return {client,runs,rows,set failed(v){failed=v;},set lost(v){lost=v;},set lostQuit(v){lostQuit=v;},set pause(v){pause=v;}};
 }
 function signed(server,id='first',storage=memory()){
  let user={id};const account={getUser:()=>user,getClient:()=>client};const client=server.client(account.getUser);
@@ -157,14 +159,14 @@ test('finishing a plan offers review and sessions can be marked incomplete again
  });
 });
 
-test('quitting and resuming a guest plan preserves progress and reflections across reload',async()=>{
+test('quitting resets guest completion while retaining reflections across reload',async()=>{
  const storage=memory(),account={getUser:()=>null};let a=createPlanStore({account,storage,delay:60000});
- try{await a.load();a.update('mark-v1',1,{reflection:'Keep this',completed:true});a.quit('mark-v1');assert.equal(a.state.runs['mark-v1'].active,false);assert.equal(a.hasPending(),false);assert.throws(()=>a.update('mark-v1',1,{reflection:'Stale editor'}),/Resume/);a.dispose();a=createPlanStore({account,storage,delay:60000});await a.load();assert.equal(a.state.runs['mark-v1'].active,false);a.start('mark-v1');assert.equal(a.entry('mark-v1',1).reflection,'Keep this');assert.equal(a.entry('mark-v1',1).completed,true);assert.equal(a.state.runs['mark-v1'].active,true);}finally{a.dispose();}
+ try{await a.load();a.update('mark-v1',1,{reflection:'Keep this',completed:true});a.quit('mark-v1');assert.equal(a.state.runs['mark-v1'].active,false);assert.equal(a.hasPending(),false);assert.throws(()=>a.update('mark-v1',1,{reflection:'Stale editor'}),/Resume/);a.dispose();a=createPlanStore({account,storage,delay:60000});await a.load();assert.equal(a.state.runs['mark-v1'].active,false);a.start('mark-v1');assert.equal(a.entry('mark-v1',1).reflection,'Keep this');assert.equal(a.entry('mark-v1',1).completed,false);assert.equal(planProgress(planCatalog[0],a.state.entries).next,1);assert.equal(a.state.runs['mark-v1'].active,true);}finally{a.dispose();}
 });
 
 test('quit and resume statuses sync across devices without deleting session records',async()=>{
  const server=cloud(),a=signed(server),b=signed(server);
- try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Private note'});await a.store.flush();a.store.quit('mark-v1');assert.equal(a.store.hasPending(),true);await a.store.flush();assert.equal(a.store.hasPending(),false);await b.store.load();assert.equal(b.store.state.runs['mark-v1'].active,false);assert.equal(b.store.entry('mark-v1',1).reflection,'Private note');b.store.start('mark-v1');await b.store.flush();await a.store.load();assert.equal(a.store.state.runs['mark-v1'].active,true);assert.equal(server.rows.length,1);assert.equal(a.store.entry('mark-v1',1).completed,true);}finally{a.store.dispose();b.store.dispose();}
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Private note'});await a.store.flush();a.store.quit('mark-v1');assert.equal(a.store.hasPending(),true);await a.store.flush();assert.equal(a.store.hasPending(),false);await b.store.load();assert.equal(b.store.state.runs['mark-v1'].active,false);assert.equal(b.store.entry('mark-v1',1).reflection,'Private note');b.store.start('mark-v1');await b.store.flush();await a.store.load();assert.equal(a.store.state.runs['mark-v1'].active,true);assert.equal(server.rows.length,1);assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(planProgress(planCatalog[0],a.store.state.entries).next,1);}finally{a.store.dispose();b.store.dispose();}
 });
 
 test('offline quit survives reload and syncs after reconnection',async()=>{
@@ -190,7 +192,7 @@ test('Available studies excludes active plans, quitting is cancelable and clears
   d.querySelector('[data-plan-action="cancel-quit"]').click();assert.equal(d.getElementById('planReflection').value,'Saved reflection');assert.equal(controller.store.state.runs['mark-v1'].active,true);
   d.querySelector('.plan-breadcrumb button').click();d.querySelector('.plan-breadcrumb button').click();assert.equal(d.querySelectorAll('.plan-card').length,2);assert.equal(d.querySelector('.plan-card [data-version="mark-v1"]'),null);
   d.querySelector('[data-filter="started"]').click();assert.equal(d.querySelectorAll('.plan-card').length,1);d.querySelector('.plan-card-open').click();d.querySelector('[data-plan-action="quit"]').click();d.querySelector('[data-plan-action="confirm-quit"]').click();
-  assert.equal(d.getElementById('planReadingBar').hidden,true);assert.equal(d.querySelectorAll('.plan-card').length,3);assert.match(d.querySelector('.plan-card [data-version="mark-v1"]').textContent,/Resume/);assert.equal(controller.store.entry('mark-v1',1).reflection,'Saved reflection');assert.equal(d.querySelector('.plan-continue'),null);
+  assert.equal(d.getElementById('planReadingBar').hidden,true);assert.equal(d.querySelectorAll('.plan-card').length,3);assert.match(d.querySelector('.plan-card [data-version="mark-v1"]').textContent,/Start again/);assert.equal(controller.store.entry('mark-v1',1).reflection,'Saved reflection');assert.equal(d.querySelector('.plan-continue'),null);
   d.querySelector('.plan-card [data-version="mark-v1"]').click();d.querySelector('.plan-overview-start [data-plan-action="session"]').click();assert.equal(d.getElementById('planReflection').value,'Saved reflection');assert.equal(controller.store.state.runs['mark-v1'].active,true);
  });
 });
@@ -207,14 +209,37 @@ test('existing plan edits still require beta access and completed account loadin
  try{await store.load();store.start('mark-v1');enabled=false;assert.throws(()=>store.update('mark-v1',1,{reflection:'Blocked'}),/Beta/);assert.throws(()=>store.quit('mark-v1'),/Beta/);enabled=true;store.state.loading=true;assert.throws(()=>store.update('mark-v1',1,{reflection:'Blocked'}),/loading/);assert.equal(store.entry('mark-v1',1).reflection,'');}finally{store.dispose();}
 });
 
-test('resume during an in-flight quit queues against its saved activity revision',async()=>{
+test('restarting waits until an in-flight quit has synced',async()=>{
  const server=cloud(),a=signed(server);let release;
- try{await a.store.load();a.store.start('mark-v1');await a.store.flush();a.store.quit('mark-v1');server.pause=new Promise(r=>{release=r;});const pending=a.store.flush();await tick();a.store.start('mark-v1');release();await pending;await a.store.flush();assert.equal(server.runs[0].is_active,true);assert.equal(a.store.state.runs['mark-v1'].active,true);assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
+ try{await a.store.load();a.store.start('mark-v1');await a.store.flush();a.store.quit('mark-v1');server.pause=new Promise(r=>{release=r;});const pending=a.store.flush();await tick();assert.throws(()=>a.store.start('mark-v1'),/finish quitting/);release();await pending;a.store.start('mark-v1');await a.store.flush();assert.equal(server.runs[0].is_active,true);assert.equal(a.store.state.runs['mark-v1'].active,true);assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
 });
 
 test('a quit received while reading clears the return banner and opens a resumable overview',async()=>{
  await ui(async({d,controller})=>{
   d.getElementById('plansNav').click();d.querySelector('[data-plan-action="explore"][data-version="mark-v1"]').click();d.querySelector('.plan-overview-start [data-plan-action="session"]').click();d.querySelector('[data-plan-action="passage"]').click();await tick();
-  assert.equal(d.getElementById('planReadingBar').hidden,false);controller.store.quit('mark-v1');assert.equal(d.getElementById('planReadingBar').hidden,true);d.getElementById('plansNav').click();assert.equal(d.getElementById('planReflection'),null);assert.match(d.querySelector('.plan-overview-start button').textContent,/Resume/);
+  assert.equal(d.getElementById('planReadingBar').hidden,false);controller.store.quit('mark-v1');assert.equal(d.getElementById('planReadingBar').hidden,true);d.getElementById('plansNav').click();assert.equal(d.getElementById('planReflection'),null);assert.match(d.querySelector('.plan-overview-start button').textContent,/Start.*again/);
  });
+});
+
+test('quit resets synced completion and rebases unsynced reflections without losing them',async()=>{
+ const server=cloud(),a=signed(server),b=signed(server);
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Original'});await a.store.flush();a.store.update('mark-v1',1,{reflection:'Unsynced writing'});a.store.quit('mark-v1');await a.store.flush();assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(server.rows[0].completed,false);assert.equal(server.rows[0].reflection,'Unsynced writing');assert.equal(a.store.hasPending(),false);await b.store.load();assert.equal(planProgress(planCatalog[0],b.store.state.entries).next,1);}finally{a.store.dispose();b.store.dispose();}
+});
+test('an offline quit keeps zero progress when reconnecting before the server reset',async()=>{
+ const server=cloud(),storage=memory();let a=signed(server,'first',storage);
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true});await a.store.flush();server.failed=true;a.store.quit('mark-v1');a.store.dispose();a=signed(server,'first',storage);await a.store.load();assert.equal(a.store.entry('mark-v1',1).completed,false);server.failed=false;await a.store.load();assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(server.rows[0].completed,false);}finally{a.store.dispose();}
+});
+
+test('lost quit responses retry once without resetting again or losing reflections',async()=>{
+ const server=cloud(),a=signed(server);
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true,reflection:'Kept'});await a.store.flush();server.lostQuit=true;a.store.quit('mark-v1');await a.store.flush();assert.match(a.store.status(),/Quit response lost/);const revision=server.rows[0].revision;await a.store.flush();assert.equal(server.rows[0].revision,revision);assert.equal(a.store.entry('mark-v1',1).completed,false);assert.equal(a.store.entry('mark-v1',1).reflection,'Kept');assert.equal(a.store.hasPending(),false);}finally{a.store.dispose();}
+});
+test('stale completions from another device cannot silently restore reset progress',async()=>{
+ const server=cloud(),a=signed(server),b=signed(server);
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true});await a.store.flush();await b.store.load();a.store.quit('mark-v1');await a.store.flush();b.store.update('mark-v1',1,{completed:true});await b.store.flush();assert.equal(server.rows[0].completed,false);assert.ok(b.store.state.conflicts['mark-v1:1']);await b.store.load();assert.equal(b.store.state.runs['mark-v1'].active,false);}finally{a.store.dispose();b.store.dispose();}
+});
+
+test('a rejected stale quit restores newer account completion instead of displaying a local reset',async()=>{
+ const server=cloud(),a=signed(server),b=signed(server);
+ try{await a.store.load();a.store.update('mark-v1',1,{completed:true});await a.store.flush();await b.store.load();a.store.quit('mark-v1');await a.store.flush();a.store.start('mark-v1');a.store.update('mark-v1',1,{completed:true});await a.store.flush();b.store.quit('mark-v1');await b.store.flush();assert.match(b.store.status(),/another device/);assert.equal(b.store.entry('mark-v1',1).completed,true);assert.equal(server.rows[0].completed,true);}finally{a.store.dispose();b.store.dispose();}
 });

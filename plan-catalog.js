@@ -30,7 +30,7 @@ export function readPlanCache(raw){
   }
  }
  for(const [key,entry] of Object.entries(raw.entries||{})){
-  if(validPlanEntry(entry)&&key===progressKey(entry.versionId,entry.session)&&clean.runs[entry.versionId])clean.entries[key]={...entry};
+  if(validPlanEntry(entry)&&key===progressKey(entry.versionId,entry.session)&&clean.runs[entry.versionId])clean.entries[key]={...entry,completed:clean.runs[entry.versionId].active===false?false:entry.completed};
  }
  for(const [key,pending] of Object.entries(raw.pending||{})){
   if(clean.entries[key]&&Number.isSafeInteger(pending?.baseRevision)&&pending.baseRevision>=0)clean.pending[key]={baseRevision:pending.baseRevision,entry:{...clean.entries[key]}};
