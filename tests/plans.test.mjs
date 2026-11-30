@@ -116,23 +116,22 @@ test('storage failures and oversized reflections are visible and do not claim su
 });
 
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
-async function ui(run){
+async function ui(run,options={}){
  const dom=new JSDOM(html,{url:'https://example.test/'}),w=dom.window,d=w.document;w.scrollTo=()=>{};
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let opened=null;const controller=setupPlans({account:{getUser:()=>null},esc:escape,toast:()=>{},getTranslation:()=> 'BSB',openPassage:async ref=>{opened=ref;return true;},doc:d,win:w,storage:w.localStorage});
+ let opened=null;const controller=setupPlans({account:{getUser:()=>null},esc:escape,toast:()=>{},getTranslation:()=> 'BSB',openPassage:async ref=>{opened=ref;return true;},doc:d,win:w,storage:w.localStorage,...options});
  try{await run({w,d,controller,opened:()=>opened});}finally{controller.store.dispose();w.close();}
 }
 
-test('Plans connects catalog, overview, session list, reader return and completion without losing a draft',async()=>{
+test('Plans starts with reading, advances to reflection, and completes one day at a time',async()=>{
  await ui(async({w,d,controller,opened})=>{
-  d.getElementById('plansNav').click();assert.equal(d.getElementById('plansPage').hidden,false);assert.equal(d.querySelector('.workspace').hidden,true);assert.equal(d.querySelectorAll('.plan-card').length,3);
+  d.getElementById('plansNav').click();assert.equal(d.querySelectorAll('.plan-card').length,3);
   d.querySelector('[data-plan-action="explore"][data-version="mark-v1"]').click();assert.equal(d.querySelectorAll('.plan-session-list li').length,16);
-  d.querySelector('.plan-overview-start button').click();assert.match(d.querySelector('h1[tabindex]').textContent,/Mark 1/);
-  const editor=d.getElementById('planReflection');editor.focus();editor.value='<script>private reflection</script>';editor.dispatchEvent(new w.Event('input'));assert.equal(d.activeElement,editor);assert.equal(d.querySelector('#plansPage script'),null);
-  d.querySelector('[data-plan-action="passage"]').click();await tick();assert.equal(opened().book,'MRK');assert.equal(d.getElementById('plansPage').hidden,true);assert.equal(d.getElementById('planReadingBar').hidden,false);
-  d.getElementById('returnToPlan').click();assert.equal(d.getElementById('planReflection').value,'<script>private reflection</script>');
-  d.getElementById('planComplete').click();assert.equal(controller.store.entry('mark-v1',1).completed,true);assert.match(d.querySelector('.plan-session-heading h1').textContent,/Mark 2/);
-  d.querySelector('.plan-session-pagination [data-plan-action="explore"]').click();assert.equal(d.querySelectorAll('.plan-session-list li').length,16);assert.match(d.querySelector('.plan-session-list li small').textContent,/Completed/);
+  d.querySelector('.plan-overview-start button').click();await tick();assert.equal(opened().book,'MRK');assert.equal(opened().chapter,1);assert.equal(d.getElementById('plansPage').hidden,true);assert.match(d.getElementById('returnToPlan').textContent,/private reflection/);assert.equal(d.getElementById('planReflection'),null);
+  d.getElementById('returnToPlan').click();const editor=d.getElementById('planReflection');editor.focus();editor.value='<script>private reflection</script>';editor.dispatchEvent(new w.Event('input'));assert.equal(d.activeElement,editor);assert.equal(d.querySelector('#plansPage script'),null);
+  d.querySelector('[data-plan-action="flow-back"]').click();await tick();assert.equal(d.getElementById('plansPage').hidden,true);d.getElementById('returnToPlan').click();assert.equal(d.getElementById('planReflection').value,'<script>private reflection</script>');
+  d.getElementById('planComplete').click();assert.equal(controller.store.entry('mark-v1',1).completed,true);assert.match(d.querySelector('.plan-finished h1').textContent,/Day 1 complete/);assert.equal(opened().chapter,1);
+  d.querySelector('[data-plan-action="session"]').click();await tick();assert.equal(opened().chapter,2);d.getElementById('returnToPlan').click();assert.match(d.querySelector('.plan-session-heading h1').textContent,/Mark 2/);d.querySelector('.plan-session-pagination button').click();assert.equal(d.querySelectorAll('.plan-session-list li').length,16);assert.match(d.querySelector('.plan-session-list li small').textContent,/Completed/);
   d.querySelector('.plan-breadcrumb button').click();assert.ok(d.querySelector('.plan-continue'));
  });
 });
@@ -152,7 +151,7 @@ test('account changes clear a hidden reflection and unsynced sign-out can be can
  const controller=setupPlans({account,esc:s=>String(s??''),toast:()=>{},getTranslation:()=> 'BSB',openPassage:async()=>true,doc:d,win:w,storage:w.localStorage});
  try{
   await controller.store.load();controller.store.update('mark-v1',1,{reflection:'Private first-account writing'});
-  d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();assert.equal(d.getElementById('planReflection').value,'Private first-account writing');
+  d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();await tick();d.getElementById('returnToPlan').click();assert.equal(d.getElementById('planReflection').value,'Private first-account writing');
   assert.equal(d.dispatchEvent(new w.CustomEvent('study-before-signout',{cancelable:true})),false);
   d.getElementById('readNav').click();user={id:'second'};d.dispatchEvent(new w.CustomEvent('study-auth-changed'));assert.doesNotMatch(d.getElementById('plansPage').textContent,/Private first-account/);await tick();
   d.getElementById('plansNav').click();assert.doesNotMatch(d.getElementById('plansPage').textContent,/Private first-account/);assert.equal(controller.store.entry('mark-v1',1).reflection,'');
@@ -162,9 +161,9 @@ test('account changes clear a hidden reflection and unsynced sign-out can be can
 test('finishing a plan offers review and sessions can be marked incomplete again',async()=>{
  await ui(async({d,controller})=>{
   for(let number=1;number<=6;number++)controller.store.update('psalms-v1',number,{completed:true});
-  d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();assert.match(d.querySelector('.plan-session-heading h1').textContent,/139/);
+  d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();await tick();d.getElementById('returnToPlan').click();assert.match(d.querySelector('.plan-session-heading h1').textContent,/139/);
   d.getElementById('planComplete').click();assert.ok(d.querySelector('.plan-finished'));assert.equal(planProgress(planCatalog[2],controller.store.state.entries).finished,true);
-  d.querySelector('[data-plan-action="explore"]').click();d.querySelector('.plan-session-list li button').click();d.getElementById('planIncomplete').click();assert.equal(planProgress(planCatalog[2],controller.store.state.entries).finished,false);
+  d.querySelector('[data-plan-action="explore"]').click();d.querySelector('.plan-session-list li button').click();await tick();d.getElementById('returnToPlan').click();d.getElementById('planIncomplete').click();assert.equal(planProgress(planCatalog[2],controller.store.state.entries).finished,false);
  });
 });
 
@@ -207,9 +206,9 @@ test('quitting one study does not alter another study or another account',async(
 });
 test('quit is cancelable and afterward the card has no progress or restart state',async()=>{
  await ui(async({w,d,controller})=>{
-  controller.store.update('mark-v1',1,{completed:true,reflection:'Delete this'});d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();d.querySelector('[data-plan-action="quit"]').click();assert.match(d.querySelector('.plan-quit-confirm').textContent,/permanently deletes/);d.querySelector('[data-plan-action="cancel-quit"]').click();assert.equal(d.getElementById('planReflection').value,'');assert.equal(controller.store.entry('mark-v1',1).reflection,'Delete this');d.querySelector('[data-plan-action="quit"]').click();d.querySelector('[data-plan-action="confirm-quit"]').click();
+  controller.store.update('mark-v1',1,{completed:true,reflection:'Delete this'});d.getElementById('plansNav').click();d.querySelector('.plan-continue button').click();await tick();d.getElementById('returnToPlan').click();d.querySelector('[data-plan-action="quit"]').click();assert.match(d.querySelector('.plan-quit-confirm').textContent,/permanently deletes/);d.querySelector('[data-plan-action="cancel-quit"]').click();assert.equal(d.getElementById('planReflection').value,'');assert.equal(controller.store.entry('mark-v1',1).reflection,'Delete this');d.querySelector('[data-plan-action="quit"]').click();d.querySelector('[data-plan-action="confirm-quit"]').click();
   const card=d.querySelector('.plan-card [data-version="mark-v1"]').closest('.plan-card');assert.equal(card.querySelector('progress'),null);assert.match(card.textContent,/Explore plan/);assert.doesNotMatch(card.textContent,/Resume|Start again|0 of/);assert.equal(d.querySelector('.plans-catalog-foot'),null);assert.equal(controller.store.entry('mark-v1',1).reflection,'');
-  card.querySelector('button').click();assert.equal(d.querySelector('.plan-overview-start progress'),null);assert.match(d.querySelector('.plan-overview-start button').textContent,/Start this plan →/);d.querySelector('.plan-overview-start button').click();assert.match(d.querySelector('.plan-session-heading').textContent,/Mark 1/);assert.equal(d.getElementById('planReflection').value,'');
+  card.querySelector('button').click();assert.equal(d.querySelector('.plan-overview-start progress'),null);assert.match(d.querySelector('.plan-overview-start button').textContent,/Start this plan →/);d.querySelector('.plan-overview-start button').click();await tick();d.getElementById('returnToPlan').click();assert.match(d.querySelector('.plan-session-heading').textContent,/Mark 1/);assert.equal(d.getElementById('planReflection').value,'');
  });
 });
 test('old inactive cache records are discarded along with reflections',()=>{
@@ -223,4 +222,9 @@ test('a changed study revision can be retried without reviving its local content
 test('an in-flight quit cannot change another account cache',async()=>{
  const server=cloud(),a=signed(server);let release;
  try{await a.store.load();a.store.update('mark-v1',1,{reflection:'First account'});await a.store.flush();a.store.quit('mark-v1');server.pause=new Promise(r=>release=r);const request=a.store.flush();await tick();a.setUser('second');await a.store.load();release();await request;assert.equal(a.store.owner,'second');assert.equal(Object.keys(a.store.state.runs).length,0);assert.equal(a.store.entry('mark-v1',1).reflection,'');assert.doesNotMatch(a.storage.getItem('exegetical-user-second-plans')||'',/First account/);}finally{a.store.dispose();}
+});
+
+test('account cursor survives same-device sync, stays isolated and is deleted on quit',async()=>{
+ const server=cloud(),storage=memory();let a=signed(server,'first',storage);
+ try{await a.store.load();a.store.start('mark-v1');a.store.setCursor('mark-v1',1,'reflection',true);await a.store.flush();a.store.dispose();a=signed(server,'first',storage);await a.store.load();assert.deepEqual(a.store.state.runs['mark-v1'].cursor,{session:1,stepId:'reflection',active:true});a.setUser('second');await a.store.load();assert.equal(a.store.state.runs['mark-v1'],undefined);a.setUser('first');await a.store.load();a.store.quit('mark-v1');await a.store.flush();assert.doesNotMatch(storage.getItem('exegetical-user-first-plans'),/reflection/);}finally{a.store.dispose();}
 });

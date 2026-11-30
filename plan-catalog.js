@@ -29,6 +29,7 @@ export function readPlanCache(raw){
    if(run.active===false){if(typeof run.id==='string')clean.deletions[key]={runId:run.id,baseRevision:run.activityRevision||0};continue;}
    if(clean.deletions[key])continue;
    clean.runs[key]={versionId:key,startedAt:run.startedAt,id:typeof run.id==='string'?run.id:null,active:run.active!==false,activityRevision:Number.isSafeInteger(run.activityRevision)&&run.activityRevision>=0?run.activityRevision:0};
+   if(findPlan(key).sessions.some(s=>s.number===run.cursor?.session)&&typeof run.cursor?.stepId==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(run.cursor.stepId))clean.runs[key].cursor={session:run.cursor.session,stepId:run.cursor.stepId,active:run.cursor.active===true};
   }
  }
  for(const [key,entry] of Object.entries(raw.entries||{})){

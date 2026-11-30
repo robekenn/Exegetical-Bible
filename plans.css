@@ -73,3 +73,14 @@
 .plan-quit-confirm h1{font:400 clamp(30px,5vw,44px)/1.2 var(--serif);margin:14px 0 24px}
 .plan-quit-confirm>p:not(.plan-kicker){color:var(--muted);line-height:1.8;max-width:55ch}
 .plan-overview-start>.plan-text-button{align-self:center;margin-top:8px}
+
+.plan-flow-steps{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:0 0 28px;font-size:12px;color:var(--muted)}
+.plan-flow-steps li{display:flex;align-items:center;gap:7px;line-height:1.5}
+.plan-flow-steps li>span{display:grid;place-items:center;flex-shrink:0;width:25px;height:25px;border:1px solid var(--line);border-radius:50%;font-size:11px}
+.plan-flow-steps li[aria-current=step]{color:var(--accent);font-weight:700}
+.plan-flow-steps li[aria-current=step]>span,.plan-flow-steps .is-done>span{background:var(--soft);border-color:var(--accent)}
+.plan-flow-steps small{font-weight:400;font-size:10px}
+.plan-reading-bar #returnToPlan{font-weight:700;border:1px solid var(--accent);border-radius:8px;padding:6px 12px}
+.plan-reading-bar #planReadingDismiss{font-size:11px;opacity:.8}
+.plan-session-page .plan-session-heading h1{overflow-wrap:anywhere}
+@media(max-width:760px){.plan-flow-steps{gap:9px 16px;margin-bottom:25px}.plan-reading-bar #returnToPlan{margin-top:4px}.plan-reading-bar>span{flex-basis:100%}.plan-reading-bar #planReadingDismiss{margin-left:auto}}

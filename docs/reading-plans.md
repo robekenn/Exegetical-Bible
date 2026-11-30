@@ -35,3 +35,24 @@ The default Available studies filter excludes active, unfinished plans. Quit is 
 Guest data is erased immediately. Accounts erase the local content immediately and retain only a temporary deletion marker until the owner-only, beta-gated `quit_personal_reading_plan` RPC confirms the cascading deletion. Retries are idempotent. Starting again waits for that deletion to sync, so old requests cannot populate the new run. Account refreshes discard data for server-deleted or replaced runs, including stale pending reflections. In-flight responses cannot restore data after a local quit. Other studies, other accounts, and the separate guest cache are not changed.
 
 Apply `20261130210107_quit_plan_deletes_personal_data.sql` before deploying the frontend. The provisioning script also applies it. Existing inactive personal runs are deleted, including progress/reflections; active studies are untouched. Group/community runs cannot be deleted through this RPC. The earlier reset-only migrations remain historical and are superseded by this migration.
+
+## Ordered day flow
+
+`plan-flow.js` resolves a session’s `flow` array. Without explicit metadata it uses an authored devotional when present, each assigned passage in order, then one private reflection. Mark, John, and Psalms therefore start in the normal reader and continue to reflection. Finishing the final step marks the day complete; the next day starts only when requested. Reading, selecting verses, and studying within the assigned passage remain available. Attempting to navigate to a different passage advances the flow instead of loading that target. Leave study pauses this behavior and restores ordinary Bible navigation.
+
+Example for a future authored study:
+
+```js
+flow: [
+ { id: 'devotional', type: 'devotional' },
+ { id: 'reading', type: 'passage', passageIndex: 0 },
+ { id: 'private', type: 'reflection' },
+ { id: 'discussion', type: 'public-reflection', optional: true }
+]
+```
+
+Devotional text must be supplied by approved human authors. Public-reflection steps require an explicitly supplied `publicReflectionRenderer` adapter; an optional public step is omitted until that capability exists. A required public step without an adapter fails before starting. The adapter receives the session definition and an onContinue callback, never the user's private reflection. It must implement a separate explicit sharing form and the relevant backend authorization before being enabled. No public-sharing feature is activated by this change.
+
+A validated cursor on the personal run cache remembers the day and step on this device. Reloading the same assigned passage restores an active reading/reflection flow. A paused flow does not auto-resume; Continue resumes its stored step. Completion and reflections continue using the existing account synchronization. The cursor is not a new public field or cross-device completion record; quitting deletes it along with the run. Account/beta changes invalidate in-flight opening requests. Failed passage loads remain retryable and never complete a day.
+
+The reader dispatches cancelable `study-before-navigate` events before changing passage state. Related links, translation fallback choices, verse search, and community links also check before changing edition/book data. Preference hydration cannot advance a study. Ordinary navigation is unchanged when no passage flow is active.
