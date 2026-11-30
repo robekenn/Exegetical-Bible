@@ -7,10 +7,13 @@ import {revealAdminButton} from './account-access.js';
 import {persistentCookieOptions} from './session-options.js';
 import {createBrowserClient,parseCookieHeader,serializeCookieHeader} from '/vendor/supabase.js';
 import {applyStudyPayload,studyEntryCopyConflicts,withExistingTags,payloadFor,recordsToState,validatePayload,mergeRemoteStudy} from './sync-model.js';
-export async function createAccount({state,esc,modal,toast,refresh,applyPreferences,getPreferences,localRead,localWrite,applyFavorites=()=>{},exportBackup=()=>{}}){
+function bounded(value,ms,message='Your account took too long to respond. Please try again.'){
+ let timer;return Promise.race([Promise.resolve(value),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]).finally(()=>clearTimeout(timer));
+}
+export async function createAccount({state,esc,modal,toast,refresh,applyPreferences,getPreferences,localRead,localWrite,applyFavorites=()=>{},exportBackup=()=>{},initialConfig=null,background=false,requestTimeout=10000}){
  const $=id=>document.getElementById(id);
  const callbackFailed=location.pathname==='/auth/callback'&&(new URLSearchParams(location.hash.slice(1)).has('error')||new URLSearchParams(location.search).has('error'));
- let config;try{config=await fetch('/api/config').then(r=>r.json());}catch{config={};}
+ let config=initialConfig;try{config??=await bounded(fetch('/api/config',{signal:AbortSignal.timeout(requestTimeout)}).then(r=>r.json()),requestTimeout);}catch{config={};}
  const authKey=config.supabaseUrl?'sb-'+new URL(config.supabaseUrl).hostname.split('.')[0]+'-auth-token':null;
  let locallyEnded=false,sessionToken;
  const fenceKey=authKey+'-local-signout';
@@ -22,8 +25,9 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
   if(sessionEnded())return;
   for(const {name,value,options}of items)document.cookie=serializeCookieHeader(name,value,persistentCookieOptions(options,location.protocol==='https:'));
  }},auth:{flowType:'implicit',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
- const googleEnabled=await googleProviderAvailable(config);
- let user=null,ready=false,epoch=0,running=false,prefTimer,refreshing=false;
+ let googleEnabled=false;
+ const providerReady=googleProviderAvailable(config).then(enabled=>{googleEnabled=enabled;const options=$('googleAuthOptions');if(options)options.hidden=!enabled;});
+ let user=null,ready=false,epoch=0,running=false,prefTimer,refreshing=false,initializing=Boolean(client),initialError='',authVersion=0,initialTask=null;
  const dirty=new Map(),revisions=new Map(),conflicts=new Set();let syncError='',preferenceSync=null;
  const device={notes:localRead('exegetical-notes',{}),highlights:localRead('exegetical-highlights',{})};
  let favoritesReady=false,favoriteRevision=0;
@@ -32,11 +36,11 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
  const prefix=()=>user?'exegetical-user-'+user.id:'exegetical';
  function indicator(text){$('accountStatus').textContent=text;if($('saveStatus'))$('saveStatus').textContent=user?text:'Saved on this device.';}
  function cache(){if(!user)return;localWrite(prefix()+'-notes',state.notes);localWrite(prefix()+'-highlights',state.highlights);localWrite(prefix()+'-pending',Object.fromEntries(dirty));}
- function saveState(){return savingStatus({signedIn:Boolean(user),ready,conflicts:conflicts.size,noteError:syncError,notesPending:dirty.size,preferencesPending:Boolean(preferenceSync?.pending),preferencesError:preferenceSync?.error,online:navigator.onLine!==false});}
- function display(){ if(!user||!$('accountButton').classList.contains('has-account-avatar'))$('accountButton').textContent=user?'My account':'Sign in';$('accountButton').disabled=false;const status=saveState();indicator(!client?'Accounts unavailable':status.text);$('accountStatus').title=status.detail;const panel=document.querySelector('.account-sync');if(panel){panel.classList.toggle('needs-attention',status.attention);panel.querySelector('strong').textContent=status.saving?'Saving changes':status.attention?'Sync needs attention':'All caught up';panel.querySelector('small').textContent=status.detail;panel.querySelector(':scope > span').textContent=status.saving?'↻':status.attention?'!':'✓';}}
+ function saveState(){if(!user&&(initializing||initialError))return {text:initialError?'Account needs attention':'Loading account…',detail:initialError||'You can keep reading while your account connects. Notes will be available after it loads.',attention:Boolean(initialError),saving:initializing};return savingStatus({signedIn:Boolean(user),ready,conflicts:conflicts.size,noteError:syncError,notesPending:dirty.size,preferencesPending:Boolean(preferenceSync?.pending),preferencesError:preferenceSync?.error,online:navigator.onLine!==false});}
+ function display(){ if(!user||!$('accountButton').classList.contains('has-account-avatar'))$('accountButton').textContent=user?'My account':initializing?'Connecting…':initialError?'Retry account':'Sign in';$('accountButton').disabled=false;const startupRetry=$('retryAccountStartup');if(startupRetry){startupRetry.disabled=initializing;startupRetry.hidden=ready&&!initializing&&!initialError;startupRetry.textContent=initializing?'Connecting…':'Try again';$('accountStartupMessage').textContent=initialError||(ready?'Your account is ready. Close this window to continue.':'Your account is connecting. You can keep reading while it loads.');}const status=saveState();indicator(!client?'Accounts unavailable':status.text);$('accountStatus').title=status.detail;const panel=document.querySelector('.account-sync');if(panel){panel.classList.toggle('needs-attention',status.attention);panel.querySelector('strong').textContent=status.saving?'Saving changes':status.attention?'Sync needs attention':'All caught up';panel.querySelector('small').textContent=status.detail;panel.querySelector(':scope > span').textContent=status.saving?'↻':status.attention?'!':'✓';}}
  function currentPayloads(){const keys=new Set([...Object.keys(state.notes),...Object.keys(state.highlights)]);return new Map([...keys].map(k=>[k,payloadFor(k,state.notes,state.highlights)]));}
  async function push(){if(!user||!ready||running||!dirty.size)return;running=true;const runEpoch=epoch;const owner=user.id;syncError='';try{for(const [k,payload]of dirty){if(conflicts.has(k))continue;const {data,error}=await client.rpc('save_study_entry',{p_passage:k,p_payload:payload,p_revision:revisions.get(k)||0});if(runEpoch!==epoch||owner!==user?.id)return;if(error){if(error.code==='40001'){conflicts.add(k);continue;}throw error;}revisions.set(k,Number(data[0].revision));if(dirty.get(k)===payload)dirty.delete(k);cache();} }catch(e){syncError=e.message;toast('Your changes are safe on this device, but have not synced. Open My account to retry.');}finally{running=false;display();if(runEpoch===epoch&&dirty.size&&!syncError&&[...dirty.keys()].some(k=>!conflicts.has(k)))setTimeout(push,250);}}
- function changed(){if(!ready&&user){toast('Wait for your account to load before editing.');return;}if(!user){device.notes=state.notes;device.highlights=state.highlights;return;}const now=currentPayloads();const previous=lastSnapshot;for(const k of new Set([...now.keys(),...previous.keys()])){const next=now.get(k)||payloadFor(k,{},{});if(JSON.stringify(now.get(k))!==JSON.stringify(previous.get(k)))dirty.set(k,next);}lastSnapshot=now;cache();display();clearTimeout(changeTimer);changeTimer=setTimeout(push,600);}
+ function changed(){if(!ready||initializing){toast('Wait for your account to load before editing.');return;}if(!user){device.notes=state.notes;device.highlights=state.highlights;return;}const now=currentPayloads();const previous=lastSnapshot;for(const k of new Set([...now.keys(),...previous.keys()])){const next=now.get(k)||payloadFor(k,{},{});if(JSON.stringify(now.get(k))!==JSON.stringify(previous.get(k)))dirty.set(k,next);}lastSnapshot=now;cache();display();clearTimeout(changeTimer);changeTimer=setTimeout(push,600);}
  let lastSnapshot=new Map(),changeTimer;
  function showFavorites(ids){
   accountFavorites=favoriteIds(ids);
@@ -44,7 +48,7 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
   applyFavorites(accountFavorites);
  }
  function readPreferences(owner){
-  return client.from('study_preferences').select('settings').eq('user_id',owner).maybeSingle();
+  return bounded(client.from('study_preferences').select('settings').eq('user_id',owner).maybeSingle(),requestTimeout);
  }
  function queuePreferences(favoriteChanges={}){
   if(!user||!ready||!favoritesReady)return;
@@ -86,7 +90,7 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
  showFavorites(localRead(prefix()+'-favorite-translations',[]));
  state.notes=localRead(prefix()+'-notes',{});state.highlights=localRead(prefix()+'-highlights',{});refresh();display();
  try{const pending=localRead(prefix()+'-pending',{});for(const [k,p]of Object.entries(pending))if(validatePayload(k,p))dirty.set(k,p);
- const rows=[];for(let offset=0;;offset+=1000){const {data,error}=await client.from('study_entries').select('*').eq('user_id',user.id).order('passage').range(offset,offset+999);if(error)throw error;rows.push(...data);if(data.length<1000)break;}
+ const rows=[];for(let offset=0;;offset+=1000){const {data,error}=await bounded(client.from('study_entries').select('*').eq('user_id',next.id).order('passage').range(offset,offset+999),requestTimeout);if(id!==epoch)return;if(error)throw error;rows.push(...data);if(data.length<1000)break;}
  if(id!==epoch)return;for(const r of rows)revisions.set(r.passage,Number(r.revision));const cloud=recordsToState(rows);
  // Pending edits retain their original base revision across reloads, so stale edits conflict safely.
  const savedRevs=localRead(prefix()+'-revisions',{});for(const [k,p]of dirty){revisions.set(k,Number(savedRevs[k]||0));applyStudyPayload(k,p,cloud.notes,cloud.highlights);}
@@ -201,7 +205,7 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
      ${creating?`<p class="auth-hint">Use at least 12 characters.</p>${consent('termsConsent')}`:''}
      <button class="primary auth-submit" id="authSubmit" type="submit">${action}</button>
     </form>
-    ${googleEnabled?`<div class="auth-divider"><span>or</span></div>
+    <div id="googleAuthOptions" ${googleEnabled?'':'hidden'}><div class="auth-divider"><span>or</span></div>
     <details class="auth-google">
      <summary><span aria-hidden="true" class="google-g">G</span> Continue with Google</summary>
      <form id="googleAuthForm">
@@ -209,7 +213,7 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
       <div id="googleAuthMessage" class="auth-feedback" role="status" tabindex="-1"></div>
       <button id="googleSignIn" type="submit">Open Google sign-in</button>
      </form>
-    </details>`:''}
+    </details></div>
     <div class="auth-switch"><span id="authSwitchPrompt">${creating?'Already have an account?':'New to Exegetical?'}</span> <button id="switchAuth" type="button">${creating?'Sign in':'Create an account'}</button></div>
    </div>`);
   const emailInput=$('authEmail'),form=$('authForm'),submit=$('authSubmit'),status=$('authMessage');
@@ -219,7 +223,7 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
   const googleForm=$('googleAuthForm');
   if(googleForm)googleForm.onsubmit=async event=>{
    event.preventDefault();
-   if(!googleForm.reportValidity())return;
+   if(!googleEnabled||!googleForm.reportValidity())return;
    const button=$('googleSignIn'),message=$('googleAuthMessage');
    button.disabled=true;
    showAuthMessage(message,'Opening Google…','pending');
@@ -301,7 +305,7 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
    $('modal').close();
   };
  }
- function accountPanel(){if(!user)return authForm();modal('My account',accountMenu({email:user.email,status:saveState().detail,needsAttention:saveState().attention,saving:saveState().saving,avatar:$('accountButton').querySelector('img')?.getAttribute('src')||'',initial:$('accountButton').querySelector('.account-initial')?.textContent||'Y',conflicts:[...conflicts],esc}));const adminButton=$('adminPortal'),owner=user.id;adminButton.onclick=()=>location.assign('/admin/');revealAdminButton(adminButton,client,()=>user?.id===owner&&$('adminPortal')===adminButton);$('editProfile').onclick=()=>document.dispatchEvent(new CustomEvent('open-community',{detail:'profile'}));$('openFriends').onclick=()=>document.dispatchEvent(new CustomEvent('open-community',{detail:'friends'}));$('accountSignOut').onclick=signOut;$('retrySync').onclick=async()=>{$('modal').close();if(!ready){const {data}=await client.auth.getSession();user=null;loadCloud(data.session);}else{syncError='';await push();await preferenceSync?.flush();if(!dirty.size&&!preferenceSync?.pending){const {data}=await client.auth.getSession();loadCloud(data.session,true);}}};$('importDevice').onclick=()=>{if(!ready)return toast('Load your account before importing.');const keys=new Set([...Object.keys(device.notes),...Object.keys(device.highlights)]);if(!keys.size)return toast('No guest notes or highlights to copy.');let overlaps=[...keys].filter(k=>state.notes[k]&&device.notes[k]&&(state.notes[k].text!==device.notes[k].text||JSON.stringify(state.notes[k].tags||[])!==JSON.stringify(device.notes[k].tags||[])));if(overlaps.length&&!confirm(`Replace ${overlaps.length} conflicting account note(s) with guest notes? Export a backup first if you need both versions.`))return;for(const k of keys){if(device.notes[k])state.notes[k]=withExistingTags(device.notes[k],state.notes[k]);if(device.highlights[k]&&(device.highlights[k]!==true||!state.highlights[k]))state.highlights[k]=device.highlights[k];}mutate();refresh();$('modal').close();toast('Guest notes copied; syncing to your account.');};document.querySelectorAll('[data-conflict]').forEach(b=>b.onclick=()=>resolve(b.dataset.conflict));}
+ function accountPanel(){if(!user&&(initializing||initialError)){modal('Connect your account',`<div class="modal-copy"><p id="accountStartupMessage" role="status">${esc(initialError||'Your account is connecting. You can keep reading while it loads.')}</p><p>Your saved notes have not been deleted. Editing stays paused until your account is loaded.</p><button type="button" id="retryAccountStartup" class="primary" ${initializing?'disabled':''}>${initializing?'Connecting…':'Try again'}</button></div>`);$('retryAccountStartup').onclick=()=>{$('modal').close();initializeAccount();};return;}if(!user)return authForm();modal('My account',accountMenu({email:user.email,status:saveState().detail,needsAttention:saveState().attention,saving:saveState().saving,avatar:$('accountButton').querySelector('img')?.getAttribute('src')||'',initial:$('accountButton').querySelector('.account-initial')?.textContent||'Y',conflicts:[...conflicts],esc}));const adminButton=$('adminPortal'),owner=user.id;adminButton.onclick=()=>location.assign('/admin/');revealAdminButton(adminButton,client,()=>user?.id===owner&&$('adminPortal')===adminButton);$('editProfile').onclick=()=>document.dispatchEvent(new CustomEvent('open-community',{detail:'profile'}));$('openFriends').onclick=()=>document.dispatchEvent(new CustomEvent('open-community',{detail:'friends'}));$('accountSignOut').onclick=signOut;$('retrySync').onclick=async()=>{$('modal').close();if(!ready){await initializeAccount();}else{syncError='';await push();await preferenceSync?.flush();if(!dirty.size&&!preferenceSync?.pending){const {data}=await client.auth.getSession();loadCloud(data.session,true);}}};$('importDevice').onclick=()=>{if(!ready)return toast('Load your account before importing.');const keys=new Set([...Object.keys(device.notes),...Object.keys(device.highlights)]);if(!keys.size)return toast('No guest notes or highlights to copy.');let overlaps=[...keys].filter(k=>state.notes[k]&&device.notes[k]&&(state.notes[k].text!==device.notes[k].text||JSON.stringify(state.notes[k].tags||[])!==JSON.stringify(device.notes[k].tags||[])));if(overlaps.length&&!confirm(`Replace ${overlaps.length} conflicting account note(s) with guest notes? Export a backup first if you need both versions.`))return;for(const k of keys){if(device.notes[k])state.notes[k]=withExistingTags(device.notes[k],state.notes[k]);if(device.highlights[k]&&(device.highlights[k]!==true||!state.highlights[k]))state.highlights[k]=device.highlights[k];}mutate();refresh();$('modal').close();toast('Guest notes copied; syncing to your account.');};document.querySelectorAll('[data-conflict]').forEach(b=>b.onclick=()=>resolve(b.dataset.conflict));}
  $('accountButton').onclick=accountPanel;
  window.addEventListener('storage',event=>{
   if(event.key!==fenceKey||!sessionEnded()||locallyEnded)return;
@@ -316,37 +320,57 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
   if(!token||navigator.onLine===false)return false;
   try{
    // getUser validates the session with Auth and clears revoked browser sessions.
-   const {error}=await client.auth.getUser();
+   const {error}=await bounded(client.auth.getUser(),requestTimeout);
    return error?.name==='AuthSessionMissingError';
   }catch{return false;}
  }
- if(client){
-  const initial=await client.auth.getSession();
-  if(!initial.data.session){
-   const legacy=localRead(authKey,null);
-   if(legacy?.access_token&&legacy?.refresh_token){
-    const migrated=await client.auth.setSession({access_token:legacy.access_token,refresh_token:legacy.refresh_token});
-    if(!migrated.error)localStorage.removeItem(authKey);
-   }
-  }
-  const {data}=await client.auth.getSession();
-  const session=await sessionRevoked(data.session?.access_token)?null:data.session;
-  client.auth.onAuthStateChange((event,updatedSession)=>{
-   if(event==='INITIAL_SESSION')return;
-   setTimeout(()=>{if(!sessionEnded()||!updatedSession)loadCloud(updatedSession);},0);
-  });
-  if(location.pathname==='/auth/callback'&&session){
-   const accepted=Number(sessionStorage.getItem('exegetical-google-consent'));
-   sessionStorage.removeItem('exegetical-google-consent');
-   if(accepted&&Date.now()-accepted>=0&&Date.now()-accepted<3600000&&session.user.identities?.some(i=>i.provider==='google'))await client.auth.updateUser({data:{terms_version:'2026-11-02',terms_accepted_at:new Date(accepted).toISOString()}});
-  }
-  await loadCloud(session);
-  if(location.pathname==='/auth/callback'&&!session&&callbackFailed){
-   authForm();
-   showAuthMessage($('authMessage'),'Sign-in could not be completed. If you followed an email confirmation link, it may have expired. You can try signing in or creating your account again.');
-   history.replaceState(null,'','/');
-  }
- }else{ready=true;display();}
+ async function initializeAccount(){
+  if(initialTask)return initialTask;
+  const version=++authVersion;initializing=true;initialError='';display();
+  initialTask=(async()=>{
+   try{
+    let initial=await bounded(client.auth.getSession(),requestTimeout);
+    if(version!==authVersion||sessionEnded())return;
+    if(initial.error)throw initial.error;
+    if(!initial.data.session){
+     const legacy=localRead(authKey,null);
+     if(legacy?.access_token&&legacy?.refresh_token){
+      const migrated=await bounded(client.auth.setSession({access_token:legacy.access_token,refresh_token:legacy.refresh_token}),requestTimeout);
+      if(version!==authVersion||sessionEnded())return;
+      if(migrated.error)throw migrated.error;
+      localStorage.removeItem(authKey);
+      initial=await bounded(client.auth.getSession(),requestTimeout);
+      if(initial.error)throw initial.error;
+     }
+    }
+    const session=await sessionRevoked(initial.data.session?.access_token)?null:initial.data.session;
+    if(version!==authVersion||sessionEnded())return;
+    if(location.pathname==='/auth/callback'&&session){
+     const accepted=Number(sessionStorage.getItem('exegetical-google-consent'));
+     sessionStorage.removeItem('exegetical-google-consent');
+     if(accepted&&Date.now()-accepted>=0&&Date.now()-accepted<3600000&&session.user.identities?.some(i=>i.provider==='google'))await bounded(client.auth.updateUser({data:{terms_version:'2026-11-02',terms_accepted_at:new Date(accepted).toISOString()}}),requestTimeout);
+    }
+    if(version!==authVersion||sessionEnded())return;
+    initializing=false;
+    await loadCloud(session,true);
+    if(location.pathname==='/auth/callback'&&!session&&callbackFailed){
+     authForm();
+     showAuthMessage($('authMessage'),'Sign-in could not be completed. If you followed an email confirmation link, it may have expired. You can try signing in or creating your account again.');
+     history.replaceState(null,'','/');
+    }
+   }catch(error){if(version===authVersion){initialError=error.message||'Could not connect your account. Please try again.';syncError=initialError;}}
+   finally{if(version===authVersion){initializing=false;display();refresh();}initialTask=null;}
+  })();
+  return initialTask;
+ }
+ if(client)client.auth.onAuthStateChange((event,updatedSession)=>{
+  if(event==='INITIAL_SESSION')return;
+  const version=++authVersion;initializing=false;initialError='';
+  setTimeout(()=>{if(version===authVersion&&(!sessionEnded()||!updatedSession))loadCloud(updatedSession);},0);
+ });
+ const whenReady=client?initializeAccount():Promise.resolve();
+ if(!client){ready=true;display();}
+ if(!background)await Promise.all([whenReady,providerReady]);
  window.addEventListener('online',push);async function pull(){
  if(refreshing||!user||document.visibilityState!=='visible')return;
  refreshing=true;const id=epoch,owner=user.id,token=sessionToken;
@@ -371,5 +395,5 @@ export async function createAccount({state,esc,modal,toast,refresh,applyPreferen
   if(updated){lastSnapshot=currentPayloads();rememberRevisions();cache();refresh({background:true});}
  }finally{refreshing=false;}
  }window.addEventListener('online',()=>{pull();push();preferenceSync?.flush();display();});window.addEventListener('offline',display);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){push();preferenceSync?.flush();pull();}});setInterval(pull,30000);window.addEventListener('beforeunload',e=>{if(dirty.size||preferenceSync?.pending){e.preventDefault();e.returnValue='';}});
- return {endSession,changed:mutate,preferencesChanged,changeFavorite,getUser:()=>user,getClient:()=>client,signIn:authForm,isUser:()=>Boolean(user),canEdit:()=>!user||ready,config,status:()=>saveState().text,cacheKey:k=>user?prefix()+'-'+k:k};
+ return {endSession,changed:mutate,preferencesChanged,changeFavorite,getUser:()=>user,getClient:()=>client,signIn:(...args)=>initializing||initialError?accountPanel():authForm(...args),isUser:()=>Boolean(user),canEdit:()=>ready&&!initializing,whenReady,config,status:()=>saveState().text,cacheKey:k=>user?prefix()+'-'+k:k};
 }
