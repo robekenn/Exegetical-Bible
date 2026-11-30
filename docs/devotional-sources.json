@@ -1,0 +1,34 @@
+{
+  "retrieved": "2026-11-30",
+  "edition": "Historical English text; no modern adaptation",
+  "sources": [
+    {
+      "work": "morneve",
+      "url": "https://ccel.org/ccel/s/spurgeon/morneve.xml",
+      "sha256": "3512797ae879d4fdbdcde90e5ebc04299e501658fd8fb6c09977c2e2648ad0a4",
+      "selection": "January 1–31, morning and evening",
+      "rights": "Public Domain"
+    },
+    {
+      "work": "checkbook",
+      "url": "https://ccel.org/ccel/s/spurgeon/checkbook.xml",
+      "sha256": "1ccea86d9afeda4fd9f554a8a2a33fb50f3e033f40c9990513b7582a5865ec28",
+      "selection": "January 1–31",
+      "rights": "Original 1888 work; public domain in the United States. No modern edition used."
+    },
+    {
+      "work": "waiting",
+      "url": "https://ccel.org/ccel/m/murray/waiting.xml",
+      "sha256": "5a8dfb834cad410ee3b832ddd88d6f1535b2a22286b3ed2a2c29a37ff868ff39",
+      "selection": "All 31 numbered devotional chapters",
+      "rights": "Public Domain"
+    },
+    {
+      "work": "working",
+      "url": "https://ccel.org/ccel/m/murray/working.xml",
+      "sha256": "17a396f73a37f4d7e9136cdf267df8f21176788be20db0622a89b0e39675eace",
+      "selection": "All 31 numbered devotional chapters",
+      "rights": "Public Domain"
+    }
+  ]
+}

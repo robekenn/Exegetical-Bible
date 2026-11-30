@@ -1,4 +1,5 @@
-// Passage schedules only. Devotionals and interpretive questions require approved human authors.
+import {devotionalPlans} from './devotional-plans.js';
+// Historical public-domain devotional text is imported verbatim, never generated.
 const bookPlan=(id,title,book,bookName,count,description,minutes,tone)=>({
  id,versionId:id+'-v1',version:1,title,bookName,description,minutes,tone,
  author:'Exegetical Bible',kind:'Scripture reading plan',
@@ -8,7 +9,10 @@ const bookPlan=(id,title,book,bookName,count,description,minutes,tone)=>({
 export const planCatalog=[
  bookPlan('mark','Read through Mark','MRK','Mark',16,'One chapter at a time, from the beginning of Mark to the end. A manageable place to build a reading rhythm.','5–10 min','olive'),
  bookPlan('john','Read through John','JHN','John',21,'Make room for a chapter of John each session, with space to keep your own reflections along the way.','8–12 min','clay'),
- {...bookPlan('psalms','A week in Psalms','PSA','Psalms',7,'Seven selected psalms, one per session. Take a week, or move at a pace that works for you.','2–5 min','gold'),sessions:[1,8,23,46,51,103,139].map((chapter,i)=>({number:i+1,title:`Psalm ${chapter}`,passages:[{book:'PSA',bookName:'Psalm',chapter}],devotional:null,questions:[],practice:null}))}
+ {...bookPlan('psalms','Read through Psalms','PSA','Psalms',150,'All 150 psalms, one chapter a day. Begin with Psalm 1 and follow the whole book through Psalm 150.','5–15 min','gold'),versionId:'psalms-v2',version:2,sessions:bookPlan('psalms','','PSA','Psalm',150,'','','gold').sessions},
+ ...devotionalPlans,
+ // Published versions stay available to existing readers; no progress is reinterpreted.
+ {...bookPlan('psalms','A week in Psalms','PSA','Psalms',7,'Your original seven-psalm study. The full 150-day plan is available as Read through Psalms.','2–5 min','gold'),retired:true,sessions:[1,8,23,46,51,103,139].map((chapter,i)=>({number:i+1,title:`Psalm ${chapter}`,passages:[{book:'PSA',bookName:'Psalm',chapter}],devotional:null,questions:[],practice:null}))}
 ];
 export function findPlan(versionId){return planCatalog.find(plan=>plan.versionId===versionId);}
 export function progressKey(versionId,session){return `${versionId}:${session}`;}
