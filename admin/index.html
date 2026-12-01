@@ -5,7 +5,7 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Admin portal · Exegetical</title>
  <link rel="stylesheet" href="/style.css">
- <link rel="stylesheet" href="/admin/admin.css">
+ <link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/plans.css">
 </head>
 <body><script src="/theme.js" data-sync-account></script>
 <main class="admin-shell">
@@ -20,6 +20,7 @@
    <button type="button" data-admin-view="reports" aria-pressed="true">Inbox</button>
    <button type="button" data-admin-view="users" aria-pressed="false">Users</button>
    <button type="button" data-admin-view="bans" aria-pressed="false">Bans</button>
+   <button type="button" id="manageCommunityStudies">Community studies</button>
    <button type="button" data-admin-view="audit" aria-pressed="false">Audit log</button>
   </nav>
   <div id="inboxFilters" class="admin-toolbar">
@@ -40,6 +41,7 @@
    <button type="submit">Search</button>
   </form>
   <div class="admin-toolbar"><button id="refreshReports" type="button">Refresh</button><button id="clearBanFilter" type="button" hidden>Show all bans</button></div>
+  <section id="adminPlansPanel" hidden aria-label="Community study publishing"></section>
   <div class="admin-grid">
    <section aria-label="Results">
     <div id="reportList"></div>

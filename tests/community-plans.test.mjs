@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {communityRequest,communityState,safeStudyUrl} from '../community-plan-client.js';
+import {createCommunityPlans} from '../community-plans.js';
+import {createCommunityEditor} from '../community-plan-editor.js';
+import {parsePlanPassages,blankStudy,prepareStudy,validateStudy} from '../plan-editor-model.js';
+const tick=()=>new Promise(r=>setImmediate(r));
+const builder=value=>Object.assign(Promise.resolve(value),{setHeader(){return this;},abortSignal(){return this;}});
+const fixtureSession=user=>({data:{session:{user,access_token:'fixture-token'}}});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+test('study editor parses real books, ranges and multiple chapters without accepting bad references',()=>{
+ assert.deepEqual(parsePlanPassages('John 3:16–18; Psalm 23'),[{book:'JHN',bookName:'John',chapter:3,verse:16,endVerse:18},{book:'PSA',bookName:'Psalms',chapter:23}]);
+ for(const input of ['Unknown 1','Mark 17','John 3:18-16','John 3:0','John 0','John 3, 4'])assert.throws(()=>parsePlanPassages(input));
+ const d=blankStudy();assert.throws(()=>validateStudy(d));
+ Object.assign(d,{title:'Fixture',description:'Reference-only test fixture.',author:'Human fixture',credits:'Original test schedule',rights_approved:true});
+ d.sessions[0].title='First reading';d.sessions[0].passageText='MRK 1';assert.equal(validateStudy(d),true);assert.equal(prepareStudy(d).sessions[0].passages[0].book,'MRK');
+});
+test('request identities and deadlines prevent late account results from reaching a new reader',async()=>{
+ let user={id:'first'},finish;
+ const client={auth:{getSession:async()=>fixtureSession(user)},rpc:()=>{const p=new Promise(r=>finish=r);return Object.assign(p,{setHeader(){return this;},abortSignal(){return this;}});}};
+ const account={getUser:()=>user,getClient:()=>client};
+ const request=communityRequest(account,{timeout:20});const pending=request('catalog');await tick();user={id:'second'};finish({data:{private:'fixture'}});await assert.rejects(pending,/changed/);
+ await assert.rejects(request('catalog'),/too long/);
+ user=null;await assert.rejects(request('catalog'),/Sign in/);
+ assert.equal(safeStudyUrl('javascript:alert(1)'),null);assert.equal(communityState({starts_at:'2030-01-01'}),'Upcoming');
+});
+function harness(){
+ const dom=new JSDOM('<main id="surface"></main>',{url:'https://example.test'}),w=dom.window,root=w.document.getElementById('surface');
+ let user={id:'first'},joined=false,progress=null,posts=[],lost=false;const calls=[];
+ const run={id:'run',owner_id:'leader',starts_at:'2026-01-01T09:00:00Z',timezone:'UTC',community_state:'published'};
+ const content={title:'Fixture schedule',author:'Human fixture',description:'A test reference-only schedule.',credits:'Original test schedule.'};
+ const session={session_number:1,title:'First day',passages:[{book:'MRK',chapter:1}],questions:[],devotional:null};
+ const client={auth:{getSession:async()=>fixtureSession(user)},rpc:null};
+ const rpc=async(name,{p_action:a,p_data:d})=>{
+  calls.push([a,d]);
+  if(a==='catalog')return {data:{rows:[{...run,content,session_count:1,participants:1,joined}],now:'2026-12-01T12:00:00Z'}};
+  if(a==='overview')return {data:{run,content,joined,moderator:false,now:'2026-12-01T12:00:00Z',sessions:[{number:1,title:'First day',release_at:run.starts_at,completed:progress?.completed}]}};
+  if(a==='join'){joined=true;return {data:{ok:true}};}
+  if(a==='day')return {data:{session,progress,archived:false,moderator:false}};
+  if(a==='private_save'){if((progress?.revision||0)!==d.revision)return {error:{code:'PT409',message:'Another device saved a reflection'}};progress={reflection:d.reflection,revision:(progress?.revision||0)+1,completed:d.completed};return {data:progress};}
+  if(a==='discussion')return {data:posts};
+  if(a==='post'){if(lost){lost=false;return {error:{message:'Connection lost'}};}posts=[{id:d.id,body:d.body,author:'First reader',own:true,revision:1,created_at:run.starts_at}];return {data:posts[0]};}
+  return {data:[]};
+ };client.rpc=(...args)=>builder(rpc(...args));
+ const account={getUser:()=>user,getClient:()=>client};let reading=false;
+ const controller=createCommunityPlans({account,esc,toast:()=>{},openPassage:async()=>true,onRead:()=>{reading=true;},onShow:()=>controller.mount(root),onBack:()=>{},doc:w.document,win:w,storage:w.localStorage});
+ const click=async action=>{root.querySelector(`[data-community-action="${action}"]`).click();await tick();};
+ return {dom,w,root,calls,controller,click,get progress(){return progress;},externalReflection(){progress={reflection:'Another device’s reflection',revision:1,completed:false};},get reading(){return reading;},setUser(next){user=next;w.document.dispatchEvent(new w.Event('study-auth-changed'));},lose(){lost=true;}};
+}
+test('community day flow keeps private writing separate and retains a stable share ID after failure',async()=>{
+ const h=harness();try{
+  h.controller.mount(h.root);await tick();await h.click('overview');assert.match(h.root.textContent,/everyone enrolled/);await h.click('join');await h.click('day');
+  await h.click('read');assert.equal(h.reading,true);h.controller.resume();await tick();
+  const privateBox=h.root.querySelector('#communityPrivate');privateBox.value='Private writing';privateBox.dispatchEvent(new h.w.Event('input'));
+  await h.click('next-step');assert.equal(h.progress.reflection,'Private writing');assert.equal(h.root.querySelector('#communityPublic').value,'');
+  const publicBox=h.root.querySelector('#communityPublic');publicBox.value='Shared writing';publicBox.dispatchEvent(new h.w.Event('input'));
+  h.lose();h.root.querySelector('form').dispatchEvent(new h.w.Event('submit',{cancelable:true}));await tick();
+  assert.equal(publicBox.value,'Shared writing');h.root.querySelector('form').dispatchEvent(new h.w.Event('submit',{cancelable:true}));await tick();
+  const writes=h.calls.filter(([a])=>a==='post');assert.equal(writes.length,2);assert.equal(writes[0][1].id,writes[1][1].id);assert.equal(writes[1][1].body,'Shared writing');
+  assert.equal(publicBox.value,'');assert.ok(!h.root.textContent.includes('Private writing'));await h.click('next-step');assert.equal(h.progress.completed,true);
+ }finally{h.dom.window.close();}
+});
+test('unsent community drafts restore to the same owner and clear from the screen on account change',async()=>{
+ const h=harness();try{
+  h.controller.mount(h.root);await tick();await h.click('overview');await h.click('join');await h.click('day');await h.click('read');h.controller.resume();await tick();
+  const box=h.root.querySelector('#communityPrivate');box.value='<private fixture>';box.dispatchEvent(new h.w.Event('input'));
+  h.controller.mount(h.root);await tick();assert.equal(h.root.querySelector('#communityPrivate').value,'<private fixture>');
+  h.setUser({id:'second'});assert.equal(h.root.textContent,'');h.controller.mount(h.root);await tick();assert.ok(!h.root.textContent.includes('<private fixture>'));
+ }finally{h.dom.window.close();}
+});
+test('admin editor recovers local drafts, reorders days and escapes participant previews',async()=>{
+ const dom=new JSDOM('<section id="editor"></section>',{url:'https://example.test'}),w=dom.window,root=w.document.getElementById('editor');
+ const account={getUser:()=>({id:'admin'}),getClient:()=>({auth:{getSession:async()=>fixtureSession({id:'admin'})},rpc:()=>builder({data:{drafts:[],sources:[]}})})};
+ const editor=createCommunityEditor({account,esc,status:()=>{},doc:w.document,win:w,storage:w.localStorage});
+ try{
+  editor.mount(root);await tick();root.querySelector('[data-editor-action="new"]').click();await tick();
+  const title=root.querySelector('#studyTitle');title.value='<img src=x onerror=alert(1)>';title.dispatchEvent(new w.Event('input'));
+  root.querySelector('[data-day-field="title"]').value='First';root.querySelector('[data-day-field="passageText"]').value='Mark 1';
+  root.querySelector('[data-editor-action="add"]').click();await tick();
+  const second=root.querySelector('[data-editor-day="1"]');second.querySelector('[data-day-field="title"]').value='Second';second.querySelector('[data-day-field="passageText"]').value='Mark 2';second.querySelector('[data-editor-action="up"]').click();await tick();
+  assert.equal(root.querySelector('[data-day-field="title"]').value,'Second');root.querySelector('[data-editor-action="preview"]').click();await tick();
+  assert.equal(root.querySelector('#editorPreview img'),null);assert.ok(root.querySelector('#editorPreview').textContent.includes('<img src=x onerror=alert(1)>'));
+  assert.ok(w.localStorage.getItem('exegetical-user-admin-community-editor').includes('Second'));
+ }finally{editor.dispose();dom.window.close();}
+});
+
+test('a stale private draft survives reload and needs an explicit conflict choice',async()=>{
+ const h=harness();try{
+  h.controller.mount(h.root);await tick();await h.click('overview');await h.click('join');await h.click('day');await h.click('read');h.controller.resume();await tick();
+  const box=h.root.querySelector('#communityPrivate');box.value='This device’s draft';box.dispatchEvent(new h.w.Event('input'));h.externalReflection();
+  h.controller.mount(h.root);await tick();assert.equal(h.root.querySelector('#communityPrivate').value,'This device’s draft');assert.ok(h.root.querySelector('#communityPrivateConflict'));
+  assert.equal(h.progress.reflection,'Another device’s reflection');await h.click('private-device');assert.equal(h.progress.reflection,'This device’s draft');assert.equal(h.progress.revision,2);
+ }finally{h.dom.window.close();}
+});
+
+test('community operations pin the initiating account token before the shared client can change users',async()=>{
+ let user={id:'first'},header,finish;
+ const query=Object.assign(new Promise(resolve=>{finish=resolve;}),{setHeader(name,value){header=[name,value];return this;},abortSignal(){return this;}});
+ const client={auth:{getSession:async()=>({data:{session:{user:{id:'first'},access_token:'first-token'}}})},rpc:()=>query};
+ const request=communityRequest({getUser:()=>user,getClient:()=>client});const pending=request('post',{body:'First account draft'});await tick();
+ assert.deepEqual(header,['Authorization','Bearer first-token']);user={id:'second'};finish({data:{ok:true}});await assert.rejects(pending,/changed/);
+});

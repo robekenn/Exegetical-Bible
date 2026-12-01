@@ -1,3 +1,4 @@
+import {createCommunityEditor} from '/community-plan-editor.js';
 import {activityStatus} from '/activity.js';
 import {createBrowserClient,parseCookieHeader,serializeCookieHeader} from '/vendor/supabase.js';
 import {persistentCookieOptions} from '/session-options.js';
@@ -7,11 +8,14 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&
 const types={abuse:'User report',bug:'Bug report',feedback:'Feedback',appeal:'Ban appeal',privacy:'Privacy',support:'Support',accessibility:'Accessibility'};
 const reviewStatuses=['open','reviewing','resolved','dismissed'];
 let activityRequest=null;
+let studyEditor=null;
 let client,sessionEnded=()=>false,view='reports',page=0,version=0,accountId=null,selectedBan='',search='';
 const status=message=>{$('adminStatus').textContent=message;};
 const timestamp=value=>esc(new Date(value).toLocaleString());
 
 function lock(message){
+ studyEditor?.dispose();
+ if($('adminPlansPanel'))$('adminPlansPanel').hidden=true;
  version++;
  $('adminContent').hidden=true;
  activityRequest=null;
@@ -68,6 +72,7 @@ async function refreshActivity(){
 const activitySlot=id=>`<small class="activity-label" data-user-activity="${esc(id)}">Checking activity…</small>`;
 
 function showView(next,{ban='',user=''}={}){
+ studyEditor?.dispose();$('adminPlansPanel').hidden=true;docRestore();
  view=next;
  page=0;
  selectedBan=ban;
@@ -289,6 +294,22 @@ function banDetail(ban,mailConfigured){
   if(current()){await list();status('Email block lifted.');}
  });
 }
+
+function docRestore(){
+ document.querySelector('.admin-grid').hidden=false;
+ $('refreshReports').parentElement.hidden=false;
+ $('manageCommunityStudies').setAttribute('aria-pressed','false');
+}
+$('manageCommunityStudies').onclick=()=>{
+ version++;activityRequest=null;
+ for(const button of document.querySelectorAll('[data-admin-view]'))button.setAttribute('aria-pressed','false');
+ $('manageCommunityStudies').setAttribute('aria-pressed','true');
+ $('inboxFilters').hidden=true;$('userFilter').hidden=true;
+ document.querySelector('.admin-grid').hidden=true;$('refreshReports').parentElement.hidden=true;
+ const panel=$('adminPlansPanel');panel.hidden=false;
+ studyEditor?.dispose();studyEditor=createCommunityEditor({account:{getUser:()=>accountId&&!sessionEnded()?{id:accountId}:null,getClient:()=>client},esc,status});
+ studyEditor.mount(panel);
+};
 
 document.querySelectorAll('[data-admin-view]').forEach(button=>button.onclick=()=>showView(button.dataset.adminView));
 for(const id of ['statusFilter','categoryFilter'])$(id).onchange=()=>{page=0;list();};
