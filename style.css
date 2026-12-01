@@ -601,3 +601,25 @@ dialog#modal[open]{display:flex;flex-direction:column;overflow:hidden;overscroll
  #chapterText.chapter-pulling{transition:none}
 }
 @media(prefers-reduced-motion:reduce){#chapterText,.desktop-chapter-arrows{transition:none}}
+
+/* Christmas: warm paper, evergreen and cranberry, with still, decorative holly.
+   The date controller removes the class outside the season or on opting out. */
+body.christmas{--bg:#f7f4eb;--paper:#fffdf6;--panel:#edf1e8;--ink:#283d33;--muted:#626b5d;--line:#dedfd0;--accent:#8a3e45;--soft:#e6eddf;--gold:#a77932}
+body.dark.christmas{--bg:#15251f;--paper:#1a2b23;--panel:#203228;--ink:#ebe8da;--muted:#b5bdac;--line:#3c4a39;--accent:#d9bb81;--soft:#334938;--gold:#d3ae6d}
+body.christmas .topbar{background-image:linear-gradient(90deg,transparent 5%,#a7793240 35%,#8a3e4555 50%,#a7793240 65%,transparent 95%);background-size:100% 3px;background-position:bottom;background-repeat:no-repeat}
+body.christmas .brand{color:var(--ink)}
+body.christmas .brand>.logo{position:relative}
+body.christmas .brand>.logo::after{content:'';pointer-events:none;position:absolute;width:27px;height:25px;right:-10px;top:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath d='M16 18C5 18 2 13 3 4L8 7 11 3 13 9 18 9C21 12 19 16 16 18Z' fill='%234e7755'/%3E%3Cpath d='M16 18C18 6 24 3 30 4L27 9 31 12 25 14 24 20C21 22 18 21 16 18Z' fill='%23698b61'/%3E%3Cpath d='M7 9 17 19 26 9' fill='none' stroke='%23b9c79b' stroke-width='1'/%3E%3Ccircle cx='14' cy='19' r='3.2' fill='%23a34248'/%3E%3Ccircle cx='20' cy='19' r='3.2' fill='%238a343e'/%3E%3Ccircle cx='17' cy='24' r='3.2' fill='%23b35351'/%3E%3C/svg%3E") center/contain no-repeat}
+body.christmas .brand>span:last-child::after{content:'Christmas season';display:block;font:600 9px/1.3 Arial,Helvetica,sans-serif;letter-spacing:1.8px;text-transform:uppercase;color:var(--gold);margin-top:5px}
+.christmas-setting{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:24px 0 12px;padding:18px}
+.christmas-setting[hidden]{display:none}
+.christmas-setting label{display:flex;align-items:center;justify-content:space-between;gap:20px;cursor:pointer;min-height:44px}
+.christmas-setting-copy strong{display:block;font-size:15px;font-weight:600;line-height:1.5}
+.christmas-setting-copy strong span{color:var(--gold);margin-right:5px}
+.christmas-setting-copy small{display:block;font-size:12px;color:var(--muted);line-height:1.6;margin-top:4px}
+.christmas-setting input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:46px;height:28px;min-width:46px;padding:0;border-radius:20px;border:1px solid var(--muted);background:var(--paper);cursor:pointer}
+.christmas-setting input::after{content:'';position:absolute;width:20px;height:20px;top:3px;left:3px;border-radius:50%;background:var(--muted)}
+.christmas-setting input:checked{background:var(--accent);border-color:var(--accent)}
+.christmas-setting input:checked::after{left:21px;background:var(--paper)}
+@media(max-width:760px){body.christmas .brand>span:last-child::after{font-size:7px;letter-spacing:1.2px;margin-top:3px}body.christmas .brand>.logo::after{width:22px;height:21px;right:-8px;top:-5px}.christmas-setting{padding:14px}}
+@media print{body.christmas .brand>.logo::after,body.christmas .brand>span:last-child::after{display:none}}
