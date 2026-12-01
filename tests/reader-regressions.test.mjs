@@ -425,3 +425,26 @@ test('notebook scopes, searches, sorts and restores note and highlight tags',asy
   assert.deepEqual([...doc.querySelectorAll('[data-highlight-card] h3')].map(h=>h.textContent),['John 2:1']);
  });
 });
+
+test('reading settings offers the seasonal switch only during Christmas and preserves reading size',async()=>{
+ const themeSource=await readFile(new URL('../theme.js',import.meta.url),'utf8');
+ await reader('',async(evaluate,doc,win)=>{
+  let today='2026-12-01T12:00:00';const NativeDate=win.Date;
+  win.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[today]));}};
+  Object.defineProperty(doc,'currentScript',{value:{hasAttribute:()=>false}});
+  evaluate(themeSource);evaluate('applyReadingSize(24)');
+  doc.getElementById('settings').click();
+  assert.equal(doc.getElementById('christmasSetting').hidden,false);
+  assert.equal(doc.getElementById('christmasTheme').checked,true);
+  doc.getElementById('christmasTheme').click();
+  assert.equal(doc.body.classList.contains('christmas'),false);
+  assert.equal(win.localStorage.getItem('exegetical-christmas-theme'),'false');
+  assert.equal(doc.documentElement.style.getPropertyValue('--reading-size'),'24px');
+  doc.getElementById('modal').close();doc.getElementById('settings').click();
+  assert.equal(doc.getElementById('christmasTheme').checked,false);
+  doc.getElementById('christmasTheme').click();assert.equal(doc.body.classList.contains('christmas'),true);
+  today='2026-12-26T00:00:00';win.dispatchEvent(new win.Event('focus'));
+  assert.equal(doc.getElementById('christmasSetting').hidden,true);
+  assert.equal(doc.body.classList.contains('christmas'),false);
+ });
+});
