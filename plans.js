@@ -1,3 +1,4 @@
+import {createCommunityPlans} from './community-plans.js';
 import {planCatalog,findPlan,planProgress,progressKey} from './plan-catalog.js';
 import {createPlanStore} from './plan-store.js';
 import {sessionFlow,withinPassage} from './plan-flow.js';
@@ -7,6 +8,7 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  let view={type:'catalog'},filter='all',kind='all',reading=null,opening=false,flowRequest=0,restoring=0,stepCleanup=null,transitioning=false;
  const store=createPlanStore({account,storage,canUse:canPreview,onChange:refresh,online:()=>win.navigator.onLine!==false});
  const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 8h8M8 12h6M8 16h4"/></svg>';
+ const community=createCommunityPlans({account,esc,toast,openPassage,doc,win,storage,canUse:canPreview,onRead:showReader,onReadingChange:updateReaderBar,onShow:()=>open({type:'community'}),onBack:()=>{view={type:'catalog'};render(true);}});
  const button=(label,action,extra='')=>`<button type="button" data-plan-action="${action}" ${extra}>${label}</button>`;
  function progress(plan){return planProgress(plan,store.state.entries);}
  function active(plan){return Boolean(store.state.runs[plan.versionId]&&store.state.runs[plan.versionId].active!==false&&!progress(plan).finished);}
@@ -25,7 +27,7 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
    return latest(b)-latest(a);
   })[0];
   const list=planCatalog.filter(plan=>(kind==='all'||(kind==='devotional')===(plan.kind==='Classic devotional'))&&(filter==='all'&&!plan.retired&&!active(plan)||filter==='started'&&active(plan)||filter==='finished'&&store.state.runs[plan.versionId]&&progress(plan).finished));
-  page.innerHTML=`<div class="plans-shell"><header class="plans-heading"><div><p class="plan-kicker">A RHYTHM OF READING</p><h1>Make time for the Word.</h1><p>Choose a plan. Read at your pace. Return right where you left off.</p></div>${button('← Back to Bible','reader','class="plan-text-button"')}</header>${statusMarkup()}
+  page.innerHTML=`<div class="plans-shell"><header class="plans-heading"><div><p class="plan-kicker">A RHYTHM OF READING</p><h1>Make time for the Word.</h1><p>Choose a plan. Read at your pace. Return right where you left off.</p></div>${button('← Back to Bible','reader','class="plan-text-button"')}</header>${statusMarkup()}<nav class="community-plan-tabs" aria-label="Study experience"><button type="button" aria-current="page">Personal plans</button>${button('Community studies →','community')}</nav>
    ${store.guestAvailable()?`<aside class="plan-device-import"><div><strong>Bring your device progress with you</strong><p>Add plans started while signed out. Plans already in your account stay as they are.</p></div>${button('Add device progress','import','class="plan-secondary"')}</aside>`:''}
    ${recent?`<section class="plan-continue" data-tone="${recent.tone}" aria-label="Continue your study"><div class="plan-continue-icon">${icon}</div><div><p class="plan-kicker">CONTINUE YOUR STUDY</p><h2>${esc(recent.title)}</h2><p>Next: ${esc(recent.sessions[progress(recent).next-1].title)}</p>${progressBar(recent)}</div>${button('Continue →','session',`data-version="${recent.versionId}" data-session="${progress(recent).next}" class="plan-primary"`)}</section>`:''}
    <section aria-labelledby="planCatalogTitle"><div class="plan-catalog-heading"><div><h2 id="planCatalogTitle">Find your next plan</h2><p class="muted">Reading & devotional plans · ${store.owner?'Private to your account':'No account needed to begin'}</p></div><div class="plan-filters" role="group" aria-label="Filter plans">${[['all','Available studies'],['started','In progress'],['finished','Completed']].map(([value,label])=>button(label,'filter',`data-filter="${value}" aria-pressed="${filter===value}"`)).join('')}</div></div><div class="plan-kind-filters" role="group" aria-label="Plan type">${[['all','All plans'],['reading','Scripture reading'],['devotional','Devotionals']].map(([value,label])=>button(label,'kind',`data-kind="${value}" aria-pressed="${kind===value}"`)).join('')}</div><div class="plan-catalog-grid">${list.map(card).join('')||`<div class="plan-empty"><h3>${kind!=='all'?'No matching plans here':filter==='finished'?'Your finished plans will be here':filter==='started'?'A fresh beginning':'You’re studying them all'}</h3><p>${filter==='finished'?'Finish a plan to revisit its sessions and your reflections here.':filter==='started'?'Choose a plan from Available studies to start your first session.':'Your active plans are in In progress. Finish or quit one to make it available here again.'}</p>${button(filter==='all'?'View in-progress plans':'Browse available studies','filter',`data-filter="${filter==='all'?'started':'all'}" class="plan-secondary"`)}</div>`}</div></section>
@@ -126,6 +128,8 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  }
  function bind(){page.querySelectorAll('[data-plan-action]').forEach(el=>el.onclick=()=>act(el));}
  function render(focus=false){
+  if(view.type==='community'){community.mount(page);return;}
+  community.stop();
   if(typeof stepCleanup==='function')stepCleanup();stepCleanup=null;
   if(view.type==='session'&&!store.state.runs[view.versionId])view={type:'overview',versionId:view.versionId};
   const plan=findPlan(view.versionId);
@@ -163,6 +167,7 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
   updateNotice();return p;
  }
  function refresh(){
+  if(view.type==='community')return;
   updateReaderBar();
   if(transitioning)return;
   if(page.hidden)return;
@@ -184,12 +189,15 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  function updateReaderBar(){
   if(reading&&!store.state.runs[reading.versionId])reading=null;
   const bar=$('planReadingBar');if(!bar)return;
+  const shared=community.reading();
+  if(shared){bar.hidden=false;$('planReadingLabel').textContent=`${shared.title} · Day ${shared.day}`;$('returnToPlan').textContent='Continue study →';return;}
   bar.hidden=!reading;
   if(reading){const plan=findPlan(reading.versionId),flow=steps(plan,reading.session);$('planReadingLabel').textContent=`${plan.title} · Day ${reading.session} · ${reading.step+1} of ${flow.length}`;$('returnToPlan').textContent=nextLabel(flow,reading.step);}
  }
  async function act(el){
   const action=el.dataset.planAction,versionId=el.dataset.version||view.versionId,plan=findPlan(versionId),number=Number(el.dataset.session||view.session);
   try{
+   if(action==='community'){pauseFlow();open({type:'community'});return;}
    if(action==='quit'){flowRequest++;opening=false;view={type:'quit',versionId,returnTo:{...view}};render(true);return;}
    if(action==='cancel-quit'){view=view.returnTo||{type:'overview',versionId};render(true);return;}
    if(action==='confirm-quit'){
@@ -214,8 +222,8 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  }
  $('plansNav').onclick=()=>{if(opening)pauseFlow();open();};
  $('mobilePlansButton').onclick=()=>{if(opening)pauseFlow();open();};
- $('returnToPlan').onclick=()=>advanceStep().catch(error=>toast(error.message));
- $('planReadingDismiss').onclick=()=>pauseFlow();
+ $('returnToPlan').onclick=()=>community.reading()?community.resume():advanceStep().catch(error=>toast(error.message));
+ $('planReadingDismiss').onclick=()=>{community.pause();pauseFlow();};
  $('readNav').addEventListener('click',()=>{if(opening)pauseFlow();showReader();},{capture:true});
  $('mobileReadButton').addEventListener('click',()=>{if(opening)pauseFlow();showReader();},{capture:true});
  $('mobileStudyButton').addEventListener('click',()=>{if(opening)pauseFlow();showReader();},{capture:true});
