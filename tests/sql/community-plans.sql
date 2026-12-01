@@ -119,3 +119,11 @@ do $$declare r jsonb:=jsonb_build_object('run_id',current_setting('test.communit
  end;
 end;$$;
 reset role;
+-- The public facade is invoker-only; private storage has no client privileges.
+do $$declare name text;begin
+ if (select prosecdef from pg_proc where oid='public.community_plan(text,jsonb)'::regprocedure) then raise exception 'Public facade bypasses RLS';end if;
+ foreach name in array array['community_drafts','community_reports','community_audit'] loop
+  if has_table_privilege('authenticated','plans_private.'||name,'SELECT') or has_table_privilege('anon','plans_private.'||name,'SELECT') then raise exception 'Private study storage exposed';end if;
+ end loop;
+ if has_function_privilege('anon','public.community_plan(text,jsonb)','EXECUTE') then raise exception 'Anonymous execute exposed';end if;
+end;$$;
