@@ -28,3 +28,9 @@ The importer uses only Python’s standard library. A source digest mismatch sto
 `api/bible.js` serves the bundled works before trying the external provider and merges their catalog entries with the existing provider list. If the external catalog is unavailable, the two bundled choices remain available, with a short catalog cache lifetime so other works return promptly. Vercel’s function `includeFiles` rule packages the data; it is not loaded into the browser bundle or the static build. Explicit source ranges allow overlapping notes and avoid extending a passage into gaps. Existing provider entries without `endVerse` retain the existing next-section behavior.
 
 Tests cover the entire imported corpus, source-entry counts and IDs, missing coverage, provider outage behavior, merged catalog discovery, overlapping ranges, passage gaps, source links and escaping.
+
+## Chapter-specific chooser
+
+`/api/bible?path=available_commentaries/BOOK/CHAPTER.json` checks the bundled and provider collections for actual chapter notes or an introduction. Missing (404) and empty chapter responses are excluded. A selected author remains selected when available; otherwise Study selects the first available author. Filtering is per chapter, so an author can still have gaps at individual verses.
+
+The lightweight result is cached at the CDN for one day and in the browser for the session. Concurrent checks for the same chapter share a browser request. Incomplete checks report that some sources could not be checked and offer a retry; these responses are not cached. Every upstream request uses the existing restricted Bible proxy with fixed provider URLs and validated resource paths.
