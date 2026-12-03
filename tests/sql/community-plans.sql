@@ -19,7 +19,9 @@ do $$declare d jsonb; published jsonb;begin
  jsonb_build_object('title','Day two','passages','[{"book":"MRK","chapter":2}]'::jsonb,'questions','[]'::jsonb)));
  perform public.community_plan('admin_draft_save',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','document',d,'revision',0));
  begin perform public.community_plan('admin_draft_save',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','document',d,'revision',0));raise exception 'Stale draft accepted';exception when sqlstate 'PT409' then null;end;
- published:=public.community_plan('admin_publish',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','revision',1,'timezone','America/Los_Angeles','start_local',to_char((now() at time zone 'America/Los_Angeles')+interval '1 day','YYYY-MM-DD"T"HH24:MI:SS')));
+ perform public.community_plan('admin_draft_save',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','document',d||'{"title":"Updated fixture study"}'::jsonb,'revision',1));
+ if (public.community_plan('admin_draft_get','{"id":"00000000-0000-4000-8000-000000000191"}')#>>'{document,title}')<>'Updated fixture study' then raise exception 'Successful draft update lost content';end if;
+ published:=public.community_plan('admin_publish',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','revision',2,'timezone','America/Los_Angeles','start_local',to_char((now() at time zone 'America/Los_Angeles')+interval '1 day','YYYY-MM-DD"T"HH24:MI:SS')));
  perform set_config('test.community_run',published->>'id',true);
  if public.community_plan('admin_publish',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','revision',1))<>published then raise exception 'Publish was not idempotent';end if;
 end;$$;
@@ -34,6 +36,8 @@ set local role authenticated;
 do $$declare r jsonb:=jsonb_build_object('run_id',current_setting('test.community_run'),'day',1); x jsonb;begin
  perform public.community_plan('private_save',r||'{"reflection":"Private fixture","completed":true,"revision":0}');
  begin perform public.community_plan('private_save',r||'{"reflection":"Stale","revision":0}');raise exception 'Private conflict accepted';exception when sqlstate 'PT409' then null;end;
+ perform public.community_plan('private_save',r||'{"reflection":"Updated private fixture","completed":true,"revision":1}');
+ if (public.community_plan('day',r)#>>'{progress,reflection}')<>'Updated private fixture' then raise exception 'Successful private update lost content';end if;
  perform public.community_plan('post',r||'{"id":"00000000-0000-4000-8000-000000000192","body":"Shared fixture"}');
  perform public.community_plan('post',r||'{"id":"00000000-0000-4000-8000-000000000192","body":"Shared fixture"}');
  x:=public.community_plan('discussion',r);if jsonb_array_length(x)<>1 then raise exception 'Post retry duplicated response';end if;
