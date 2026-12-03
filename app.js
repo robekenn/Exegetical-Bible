@@ -16,7 +16,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const flatten=v=>typeof v==='string'?v:Array.isArray(v)?v.filter(part=>part?.noteId===undefined).map(flatten).join(' '):v?.text??(v?.content?flatten(v.content):'');
 const inlineVerse=content=>flatten(content).replace(/\s*[\r\n]+\s*/g,' ').trim();
 const cache=new Map();
-async function api(path){if(!path.startsWith('ESV/')&&!path.startsWith('AB_')&&path!=='available_api_bible.json'&&cache.has(path))return cache.get(path);const r=await fetch('/api/bible?path='+encodeURIComponent(path),{signal:AbortSignal.timeout(20000)});const d=await r.json();if(!r.ok){const error=Error(d.error||'Unable to load this resource.');error.status=r.status;throw error;}if(!path.startsWith('ESV/')&&!path.startsWith('AB_')&&path!=='available_api_bible.json')cache.set(path,d);return d;}
+async function api(path){if(!path.startsWith('ESV/')&&!path.startsWith('AB_')&&path!=='available_api_bible.json'&&cache.has(path))return cache.get(path);const r=await fetch('/api/bible?path='+encodeURIComponent(path),{signal:AbortSignal.timeout(20000)});const d=await r.json();if(!r.ok){const error=Error(d.error||'Unable to load this resource.');error.status=r.status;throw error;}if(!path.startsWith('ESV/')&&!path.startsWith('AB_')&&path!=='available_api_bible.json'&&!d.incomplete)cache.set(path,d);return d;}
 let apiBibleError='';
 function reportBibleView(data){
  if(!data?.fumsToken)return;
@@ -343,6 +343,11 @@ function commentaryParagraphs(content){
  return flatten(content).split(/\r?\n+/).map(text=>text.trim()).filter(Boolean)
   .map(text=>`<p>${esc(text)}</p>`).join('');
 }
+const commentaryChecks=new Map();
+async function availableChapterCommentaries(path){
+ if(!commentaryChecks.has(path))commentaryChecks.set(path,api(path).finally(()=>commentaryChecks.delete(path)));
+ return commentaryChecks.get(path);
+}
 async function renderCommentary(root,quote,id){
  if(deuterocanonicalPassage()){
   const link=haydockReference();
@@ -351,13 +356,34 @@ async function renderCommentary(root,quote,id){
   <p class="muted">Commentary opens on the source website. Haydock follows Douay–Rheims/Vulgate numbering and reflects a historical Catholic interpretation. Coverage varies by book.</p>`;
   return;
  }
- const selected=state.commentary,chapter=state.chapter,bookId=state.book;
+ let selected=state.commentary;
+ const chapter=state.chapter,bookId=state.book,coveragePath=`available_commentaries/${bookId}/${chapter}.json`;
  const restoreFocus=document.activeElement?.id==='commentarySelect';
- root.innerHTML=`<label class="label" for="commentarySelect">Commentary</label><select id="commentarySelect" aria-describedby="commentaryHelp">${state.commentaries.map(c=>`<option value="${esc(c.id)}" ${c.id===selected?'selected':''}>${esc(c.name)}</option>`).join('')}</select><p id="commentaryHelp" class="muted">Choose an author to explore this passage. Coverage varies by work.</p>${quote}<div id="commentaryContent" aria-busy="true"><p class="loading" role="status">Opening commentary…</p></div>`;
- if(restoreFocus)$('commentarySelect').focus({preventScroll:true});
- $('commentarySelect').onchange=e=>{state.commentary=e.target.value;renderStudy();};
- const content=$('commentaryContent');
+ root.innerHTML=`<label class="label" for="commentarySelect">Commentary</label><select id="commentarySelect" aria-describedby="commentaryHelp" disabled><option>Checking chapter commentaries…</option></select><p id="commentaryHelp" class="muted">Checking authors with notes for this chapter.</p>${quote}<div id="commentaryContent" aria-busy="true"><p class="loading" role="status">Opening commentary…</p></div>`;
+ const content=$('commentaryContent'),select=$('commentarySelect');
+ let availability;
  try{
+  availability=await availableChapterCommentaries(coveragePath);
+  if(id!==studyId)return;
+  if(!Array.isArray(availability.commentaries))throw Error('Could not check chapter commentaries. Please try again.');
+  const choices=availability.commentaries;
+  if(!choices.some(work=>work.id===selected))selected=choices[0]?.id;
+  const help=$('commentaryHelp');
+  help.textContent=availability.incomplete?'Some commentaries could not be checked.':'Showing authors with notes or an introduction for this chapter.';
+  if(availability.incomplete){
+   const retry=document.createElement('button');retry.className='retry';retry.textContent='Retry commentary check';
+   retry.onclick=()=>{cache.delete(coveragePath);renderStudy();};help.append(' ',retry);
+  }
+  select.innerHTML=choices.map(c=>`<option value="${esc(c.id)}" ${c.id===selected?'selected':''}>${esc(c.name)}</option>`).join('');
+  if(!selected){
+   select.innerHTML=`<option>${availability.incomplete?'No commentaries loaded':'No commentaries for this chapter'}</option>`;
+   content.innerHTML=availability.incomplete?'<p>Chapter commentaries could not be fully checked. Please retry.</p>':'<p>No commentary is available for this chapter in the current collection.</p>';
+   return;
+  }
+  state.commentary=selected;
+  select.disabled=false;
+  if(restoreFocus)select.focus({preventScroll:true});
+  select.onchange=e=>{state.commentary=e.target.value;renderStudy();};
   const d=await api(`c/${selected}/${bookId}/${chapter}.json`);
   if(id!==studyId)return;
   if(!Array.isArray(d.chapter?.content)||!d.commentary)throw Error('This commentary returned incomplete information. Try again or choose another commentary.');
@@ -374,7 +400,12 @@ async function renderCommentary(root,quote,id){
   content.innerHTML=`<div class="source-label">${esc(d.commentary.name)}</div><h3>Commentary on the passage</h3>${introduction}${body||'<p>No commentary is available for this passage in this work.</p>'}<p class="attribution">Historical commentary reflects its author’s interpretation. Section-based notes may discuss several verses. ${esc(d.commentary.licenseNotice||'')} <a target="_blank" rel="noopener noreferrer" href="${safeURL(d.commentary.licenseUrl)}">Source license ↗</a>${d.sourceUrl?` · <a target="_blank" rel="noopener noreferrer" href="${safeURL(d.sourceUrl)}">Read source ↗</a>`:''}</p>`;
  }catch(error){
   if(id!==studyId)return;
-  if(error.status===404){content.innerHTML=`<div class="commentary-unavailable" role="status"><h3>No coverage for this chapter</h3><p>${esc(state.commentaries.find(c=>c.id===selected)?.name||'This commentary')} does not cover ${esc(book()?.name||bookId)} ${chapter} in the available source.</p><p>Choose another commentary above to keep studying.</p><button id="chooseAnotherCommentary">Choose another commentary ↑</button></div>`;$('chooseAnotherCommentary').onclick=()=>$('commentarySelect').focus();}
+  if(error.status===404&&availability){
+   // A provider may have changed since the coverage response was cached.
+   availability.commentaries=availability.commentaries.filter(work=>work.id!==selected);
+   cache.set(coveragePath,availability);
+   await renderStudy();
+  }
   else showError(content,error,()=>renderStudy());
  }finally{content.removeAttribute('aria-busy');}
 }

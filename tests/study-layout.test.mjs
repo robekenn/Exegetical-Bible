@@ -73,7 +73,7 @@ test('commentary preserves source paragraphs, text and section coverage without 
  const {dom,doc,run}=reader();
  try{
   run(`state.tab='commentary';selectedRange=[1,3];state.commentary='test';state.commentaries=[{id:'test',name:'Historical work'}];
-   api=async()=>({commentary:{name:'Historical work',licenseUrl:'https://example.test/license'},chapter:{content:[
+   api=async path=>path.startsWith('available_commentaries/')?{commentaries:state.commentaries}:({commentary:{name:'Historical work',licenseUrl:'https://example.test/license'},chapter:{content:[
     {type:'verse',number:1,content:['Opening paragraph.\\nI. A source point.\\r\\n\\r\\n<img src=x onerror=alert(1)>']},
     {type:'verse',number:3,content:['Another section.']}
    ]}});`);
