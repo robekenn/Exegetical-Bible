@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "NAH"
+  },
+  "chapter": {
+    "number": 2,
+    "content": [
+      {
+        "type": "verse",
+        "number": 11,
+        "endVerse": 13,
+        "content": [
+          "This is a prophecy of the destruction of Nineveh. Remember that Assyria had been one of the great powers that swayed the world, a cruel, tyrannical empire; and God at last determined to destroy Nineveh, which was its seat of government. In a high poetical strain, the prophet cries out,Nahum 2:11. Where is the dwelling of the lions, and the feedingplace of the young lions, where the lion, even the old lion, walked, and the lion’s whelp, and none made them afraid?You will remember how Mr. Layard took out of the ruins at Nineveh those immense lions that now stand in the British Museum. They were the very type of this great empire, that boasted itself in its lion-like strength and ferocity.\n\nSo the prophet cries, “Where is the lair of the lion?”Nahum 2:12. The lion did tear in pieces enough for his whelps, and strangled for his lionesses, and filled his holes with prey, and his dens with ravin.They were always destroying, and plundering, and carrying home the spoil, so that everybody was fattened with the rapine of the nations.Nahum 2:13.\n\nBehold, I am against thee, saith the LORD of hosts,And whenever that is the case, a man does not need any other adversary. If God be against you, O my dear hearer, what will become of you? Though you should have all the power of the world, and possess robust health, abundant riches, and keen wit, what can you do against God? “I am against thee, saith Jehovah of hosts.” He throws down the gauntlet to Nineveh.Nahum 2:13. And I will burn her chariots in the smoke, and the sword shall devour thy young lions: and I will cut off thy prey from the earth, and the voice of thy messengers shall no more be heard.It is time that they were stopped. You remember in what foul-mouthed language Rabshakeh addressed king Hezekiah; and God now declares that there shall be no more such letters as his. God may allow evil to lord it over his people for a while; but he puts a hook in the mouth of the leviathan by-and-by. He that restraineth the sea and the waves thereof, Jehovah is his name, and he restraineth the wickedness of men.\n\nThis exposition consisted of readings from Nahum 2:11-13; Nahum 2:3."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/NAH/2"
+}

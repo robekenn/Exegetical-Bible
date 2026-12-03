@@ -1,0 +1,39 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "REV"
+  },
+  "chapter": {
+    "number": 18,
+    "content": [
+      {
+        "type": "verse",
+        "number": 20,
+        "endVerse": 24,
+        "content": [
+          "May the Spirit of God take away the veil from our eyes while we read what was revealed to the beloved apostle John! Here we have the prophecy of the destruction of the great anti-Christian system of Babylon, which, being interpreted, is and can be none other than the apostate church of Rome.\n\n18:20-24. Rejoice over her, thou heaven, and ye holy apostles and prophets; for God hath avenged you on her. And a mighty angel took up a stone like a great millstone, and cast it into the sea, saying, Thus with. violence shall that great city Babylon be thrown down, and shall be found no more at all. And the voice of harpers, and musicians, and of pipers, and trumpeters, shall be heard no more at all in thee; and no craftsman, of whatsoever craft he be, shall he found any more in thee; and the sound of a millstone shall be heard no more at all in thee; and the light of a candle shall shine no more at all in thee; and the voice of the bridegroom and of the bride shall be heard no more at all in thee: for thy merchants were the great men of the earth; for by thy sorceries were all nations deceived. And in her was found the blood of prophets, and of saints, and of all that w ere slain upon the earth. Now, after the false church is put away, the true Church of Christ shines out in all her glory and purity.\n\nThis exposition consisted of readings from Revelation 18:20-24; and Revelation 19:1-18."
+        ]
+      },
+      {
+        "type": "verse",
+        "number": 21,
+        "endVerse": 24,
+        "content": [
+          "We have no difficulty in knowing to what city this great Babylon refers, for the Church of Rome, in the plenitude of its wisdom, has taken the title to itself in attempting to claim that Peter was the first bishop of Rome. They quote the text, “The church that is in Babylon saluteth thee” that church, they say, being the church in Rome. Therefore, Rome is Babylon. Beside, the whole of the eighteenth chapter gives such a description as can only apply to her, and she must, and shall, come to her end.Revelation 18:21-24. And a mighty angel took up a stone like a great millstone, and cast it into the sea, saying, Thus with violence shall that great city Babylon be thrown down and shall be found no more at all. And the voice of harpers, and musicians, and pipers, and trumpeters, shall be heard no more at all in thee; and no craftsmen of whatsoever craft he be, shall be found any more in thee; and the sound of a millstone shall be heard no more at all in thee, And the light of a candle shall shine no more at all in thee; and the voice of the bridegroom and of the bride shall be heard no more at all in thee: for thy merchants were the great men of the earth; for by thy sorceries were all nations deceived. And in her was found the blood of prophets, and of saints, and of all that were slain upon the earth."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/REV/18"
+}

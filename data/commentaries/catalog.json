@@ -1,0 +1,26 @@
+{
+  "commentaries": [
+    {
+      "id": "spurgeon-treasury",
+      "name": "Spurgeon — The Treasury of David (Psalms)",
+      "website": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=TDavid",
+      "licenseUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=TDavid",
+      "licenseNotice": "Public-domain original text. CrossWire TDavid 2.1, from the Spurgeon Archive. Chapter notes include Spurgeon’s exposition, quotations attributed to other writers, preaching hints and bibliographies. Formatting normalized. Source coverage varies.",
+      "language": "eng",
+      "textDirection": "ltr",
+      "numberOfBooks": 1,
+      "totalNumberOfChapters": 150
+    },
+    {
+      "id": "spurgeon-expositions",
+      "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+      "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+      "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+      "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+      "language": "eng",
+      "textDirection": "ltr",
+      "numberOfBooks": 59,
+      "totalNumberOfChapters": 639
+    }
+  ]
+}

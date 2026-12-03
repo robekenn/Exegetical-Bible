@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "file": "TDavid.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/TDavid.zip",
+      "sha256": "d0081cba094f399ceb95f372e13068a4d76814de4529bc6794eab0f2ed6e89cc"
+    },
+    {
+      "file": "SI-SPURGEON.commentaries.zip",
+      "url": "https://sermonindex4.b-cdn.net/modules/mybible/SI-SPURGEON.commentaries.zip",
+      "sha256": "8f7ec363cd0f5a2fe3d1093beb010c629b927242385ec52f86e6ac80364d10fe"
+    },
+    {
+      "file": "Psalms.json",
+      "url": "https://raw.githubusercontent.com/aruljohn/Bible-kjv/master/Psalms.json",
+      "sha256": "9e4c2e0f4be2745a82cc90089e0eb387df41e9e5915e0f89d82d8e354db923c6"
+    }
+  ]
+}

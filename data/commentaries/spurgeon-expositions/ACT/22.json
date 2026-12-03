@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "ACT"
+  },
+  "chapter": {
+    "number": 22,
+    "content": [
+      {
+        "type": "verse",
+        "number": 1,
+        "endVerse": 16,
+        "content": [
+          "Acts 22:1-2. Men, brethren, and fathers, hear ye my defense which I make now unto you. (And when they heard that he spake in the Hebrew tongue to them, they kept the more silence: and he saith,)\n\nMen like to be addressed in their own language; they give the more heed to the message if it is spoken to them in words that they can understand.Acts 22:3-9. I am verily a man which am a Jew, born in Tarsus, a city in Cilicia, yet brought up in this city at the feet of Gamaliel, and taught according to the perfect manner of the law of the fathers, and was zealous toward God, as ye all are this day. And I persecuted this way unto the death, binding and delivering into prisons both men and women. As also the high priest doth bear me witness, and all the estate of the elders: from whom also I received letters unto the brethren and went to Damascus, to bring them which were there bound unto Jerusalem, for to be punished. And it came to pass, that, as I made my journey, and was come nigh unto Damascus about noon, suddenly there shone from heaven a great light round about me. And I fell unto the ground and heard a voice saying unto me, Saul, Saul, Why persecutest thou me?\n\nAnd I answered, Who art thou, Lord? And he said unto me, I am Jesus of Nazareth, whom thou persecutest. And they that were with me saw indeed the light, and were afraid; but they heard not the voice of him that spake to me.\n\nPaul’s companions could not help sensing that extraordinary light, and though they did not understand what it was, they were alarmed by it. They also heard a supernatural sound, but they could not comprehend what the voice of Jesus said to their leader as he lay prostrate upon the ground.Acts 22:10-12. And I said, What shall I do, Lord? And the Lord said unto me, Arise, and go into Damascus; and there it shall be told thee of all things which are appointed for thee to do. And when I could not see for the glory of that light, being led by the hand of them that were with me, I came into Damascus. And one, Ananias, a devout man according to the law, having a good report of all the Jews which dwelt there,\n\nThese particulars concerning the character of Ananias do not appear in the former part of the narrative. Paul was endeavoring to conciliate his hearers, and therefore he mentioned that Ananias was a devout Jew, having a good report of all his brethren who dwelt in Damascus.Acts 22:13-14. Came unto me, and stood, and said unto me, Brother Saul, receive thy sight. And the same hour I looked up upon him. And he said, The God of our Fathers hath chosen thee, that thou shouldest know his will, and see that Just One and shouldest hear the voice of his mouth.\n\nIf Paul was to be an apostle, it was necessary that he should see the Lord Christ, for one of the qualifications of an apostle was that he should be able to bear witness, from his eyesight, and from his hearing, to the existence of the Lord Jesus Christ. Therefore it was that Saul did, at that time, “see that Just One,” and did “hear the voice of his mouth.”Acts 22:15-16. For thou shalt be his witness unto all men of what thou hast seen and heard. And now why tarriest thou? arise, and be baptized, and wash away thy sins, calling on the name of the Lord.\n\nThese two things were necessary; first, he was to be baptized on profession of his faith in Jesus, and then, he was to have in his soul a vivid consciousness that his sins were all washed away. This was not baptismal regeneration, for he was already regenerate. It was, however, the obedience to the Lord’s command, which brought with it a sweet reassurance of the forgiveness of his sins.\n\nThis exposition consisted of readings from Acts 9:1-22; and Acts 22:1-16."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/ACT/22"
+}

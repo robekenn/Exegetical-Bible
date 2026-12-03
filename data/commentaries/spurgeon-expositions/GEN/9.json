@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "GEN"
+  },
+  "chapter": {
+    "number": 9,
+    "content": [
+      {
+        "type": "verse",
+        "number": 8,
+        "endVerse": 17,
+        "content": [
+          "Genesis 9:8-10. And God spake unto Noah, and to his sons with him, sayings, And I, behold, I establish my covenant with you, and with your seed after you; And with every living creature that is with you, of the fowl, of the cattle, and of every beast of the earth with you; from all that go out of the ark, to every beast of the earth.Happy fowls, and happy cattle, and happy beasts of the earth to be connected with Noah, and go to come under a covenant of preservation and we, — though only worthy to be typified by these creatures which God had preserved in the ark, — are thrice happy to be in the same covenant with him who is our Noah, our rest, our sweet savour unto God.Genesis 9:11-17. And I will establish my covenant with you; neither shall all flesh be cut off any more by the waters of a flood; neither shall there any more be a flood to destroy the earth. And God said, This is the token of the covenant which I make between me and you and every living creature that is with you, for perpetual generations: I do set my bow in the cloud, and it shall be for a token for a covenant between me and the earth. And it shall come to pass, when I bring a cloud over the earth, that the bow shall be seen in the cloud. And I will remember my covenant, which is between me and you and every living creature of all flesh, and the waters shall no more become a flood to destroy all flesh.\n\nAnd the bow shall be in the cloud; and I will look upon it, —What a wonderful expression that is! It is similar to that remarkable declaration of Jehovah, recorded in Exodus 12:13. “When I see the blood, I will pass over you.” The blood was not to be sprinkled inside the house where the Israelites might be comforted by a sight of it, but outside the house, where only God could see it. It is for our sake that the rainbow is set in the cloud, and we can see it there; yet infinite mercy represents it as being there as a refreshment to the memory of God: “The bow shall be in the cloud; and I will look upon it,”-Genesis 9:16. That I may remember the everlasting covenant between God and every living creature of all flesh that is upon the earth.So, when my eye of faith is dim, and I cannot see the covenant sign, I will remember that there is an eye which never can be dim, which always sees the covenant token; and so I shall still be secure notwithstanding the dimness of my spiritual vision. For our comfort, we must see it; but for our safety, blessed be God, it is only needful that he should see it.Genesis 9:17. And God said unto Noah, This is the token of the covenant, which I have established between me and all flesh that is upon the earth.Now let us read what the Lord says, through the prophet Isaiah, concerning this covenant.\n\nThis exposition consisted of readings from Genesis 8:20-22; Genesis 9:8-17; and Isaiah 54:1-10."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/GEN/9"
+}

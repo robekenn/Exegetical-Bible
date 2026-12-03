@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "LUK"
+  },
+  "chapter": {
+    "number": 6,
+    "content": [
+      {
+        "type": "verse",
+        "number": 6,
+        "endVerse": 11,
+        "content": [
+          "Luke 6:6-10. And it came to pass also on another sabbath, that he entered into the synagogue and taught: and there was a man whose right hand was withered. And the scribes and Pharisees watched him, whether he would heal on the sabbath day; that they might find an accusation against him. But he knew their thoughts, and said to the man which had the withered hand, Rise up, and stand forth in the midst. And he arose and stood forth. Then said Jesus unto them, I will ask you one thing; Is it lawful on the sabbath days to do good, or to do evil? To save life, or to destroy it? And looking round about upon them all, —\n\nI think I see that piercing glance, which read their very hearts, and condemned the wickedness it saw there: “Looking round about upon them all,” —Luke 6:10-11. He said unto the man, Stretch forth thy hand. And he did so and his hand was restored whole as the other. And they were filled with madness; and communed one with another what they might do to Jesus.\n\nThis was a second miracle wrought by our Lord on the Sabbath-day, and it also was a very notable one. Follow on in the same Gospel until you come to the thirteenth chapter, at the tenth verse. (See Luke 13:10-17)\n\nThis exposition consisted of readings from Luke 4:33-36; Luke 6:6-11; Luke 13:10-17; Luke 14:1-6; John 5:1-9; ND 9:1-14."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/LUK/6"
+}

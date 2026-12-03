@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "PSA"
+  },
+  "chapter": {
+    "number": 125,
+    "content": [
+      {
+        "type": "verse",
+        "number": 1,
+        "endVerse": 5,
+        "content": [
+          "Psalms 125:1-3. They that trust in the Lord shall be as Mount Zion, which cannot be removed, but abideth for ever. As the mountains are round about Jerusalem, so the LORD is round about his people from henceforth even for ever. For the rod of the wicked shall not test upon the lot of the righteous; lest the righteous put forth their hands unto iniquity.By “the rod” is here meant “the scepter.” The wicked shall not permanently rule over the righteous; they may have a temporary dominion and sovereignty; but, in due season, their rod shall be broken, and their power shall be scattered to the winds.Psalms 125:4-5. Do good O Lord, unto those that be good, and to them that are upright in their hearts. As for such as turn aside unto their crooked ways, the LORD shall lead them forth with the workers of iniquity: but peace shall be upon Israel.\n\nMay we have faith to lay hold upon that last blood promise, and so enjoy the peace of God which passeth all understanding! Amen!\n\nThis exposition consisted of readings from Psalms 123, 124, 125."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/PSA/125"
+}
