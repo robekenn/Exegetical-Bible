@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "2TI"
+  },
+  "chapter": {
+    "number": 3,
+    "content": [
+      {
+        "type": "verse",
+        "number": 1,
+        "endVerse": 4,
+        "content": [
+          "2 Timothy 3:1-7. This know also, that in the last days perilous times shall come. For men shall be lovers of their own selves, covetous, boasters, proud, blasphemers, disobedient to parents, unthankful, unholy, without natural affection, trucebreakers, false accusers, incontinent, fierce, despisers of those that are good, traitors, heady, highminded, lovers of pleasures more than lovers of God; having a form of godliness, but denying the power thereof: from such turn away. For of this sort are they which creep into houses, and lead captive silly women laden with sin, led away with divers lusts, ever learning, and never able to come to the knowledge of the truth.\n\nThis is the photograph of the present age, and I do not doubt that Paul spoke of it when thus the spirit of prophecy was upon him. This is the very motto of the present age, “Ever learning, and never able to come to the knowledge of the truth.” It glories in knowing nothing; and its great boast is in its continual progress, “never able to come to the knowledge of the truth.”2 Timothy 3:8-9. Now as Jannes and Jambres withstood Moses, so do these also resist the truth: men of corrupt minds, reprobate concerning the faith. But they shall proceed no further: for their folly shall be manifest unto all men, as their’s also was.\n\nFor, when God was with Moses and Aaron, Jannes and Jambres were soon, by the power and wisdom of God, proved to be fools.2 Timothy 3:10-12. But thou hast fully known my doctrine, manner of life, purpose, faith, longsuffering, charity, patience, persecutions, afflictions, which came unto me at Antioch, at Iconium, at Lystra; what persecution I endured: but out of them all the Lord delivered me. Yea, and all that will live godly in Christ Jesus shall suffer persecution.\n\nThe world does not love Christ, or his gospel, an atom more today than it did in Paul’s day. “The carnal mind is” still “enmity against God.”2 Timothy 3:13. But evil men and seducers shall wax worse and worse, deceiving, and being deceived.\n\nWe may look for even worse days and darker days than we have at present.2 Timothy 3:14-17. But continue thou in the things which thou hast learned and hast been assured of, knowing of whom thou hast learned them; and that from a child thou hast known the holy scriptures, which are able to make thee wise unto salvation through faith which is in Christ Jesus. All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness: that the man of God may be perfect, thoroughly furnished unto all good works.\n\n2 Timothy 4:1-6. I charge thee therefore before God, and the Lord Jesus Christ, who shall judge the quick and the dead at his appearing and his kingdom; preach the word; be instant in season, out of season; reprove, rebuke, exhort with all longsuffering and doctrine. For the time will come when they will not endure sound doctrine; but after their own lusts shall they heap to themselves teachers, having itching ears; and they shall turn away their ears from the truth, and shall be turned unto fables. But watch thou in all things, endure afflictions, do the work of an evangelist, make full proof of thy ministry for I am now ready to be offered, and the time of my departure is at hand.\n\nThis exposition consisted of readings from 2 Timothy 1:1-8; 2 Timothy 3; and 2 Timothy 4:1-6"
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/2TI/3"
+}

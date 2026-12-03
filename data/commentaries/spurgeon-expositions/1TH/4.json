@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "1TH"
+  },
+  "chapter": {
+    "number": 4,
+    "content": [
+      {
+        "type": "verse",
+        "number": 13,
+        "endVerse": 18,
+        "content": [
+          "1 Thessalonians 4:13. But I would not have you to be ignorant, brethren, concerning them which are asleep, that ye sorrow not, even as others which have no hope.\n\nYou cannot help sorrowing, for you miss your dear ones so much; but you do not sorrow like the heathen who believe their departed friends to be extinct and annihilated. You have a glorious hope concerning those who have fallen asleep in Christ, you believe that they are still live, and that, by-and-by, their bodies will rise again.1 Thessalonians 4:14. For if we believe that Jesus died and rose again, even so them also which sleep in Jesus will God bring with him.\n\nThere is such a union between Christ and his people that they never can be divided from him. In life, they live in him, in death, they sleep in him; and when he comes again, he will bring them with him. Christ cannot be without his people. A head without a body would be a ghastly thing, and Christ without his people would be incomplete and imperfect.1 Thessalonians 4:15. For this we say unto you by the word of the Lord, that we which are alive and remain unto the coming of the Lord shall not prevent them which are asleep.\n\nWe shall have no preference over the saints who are sleeping in Jesus, we shall not go before them, we shall be on a blessed equality with them.1 Thessalonians 4:16-17. For the Lord himself shall descend from heaven with a shout, with the voice of the archangel, and with the trump of God: and the dead in Christ shall rise first: then we which are alive and remain shall be caught up together with them in the clouds, to meet the Lord in the air: and so shall we ever be with the Lord.\n\nWhatever ideas we have concerning the details of Christ’s coming, this summing up of the whole matter is unutterably precious to us: “so shall we ever be with the Lord.” There is no separating Christ and his people. If you are one with him, he will not be in heaven and leave you behind; nor will he be glorified in the presence of his Father without making you to be partakers of the glory. What joy there is for us in this blessed truth!1 Thessalonians 4:18. Wherefore comfort one another with these words.\n\nThis exposition consisted of readings from 1 Thessalonians 4:13-18; and 1 Thessalonians 5."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/1TH/4"
+}

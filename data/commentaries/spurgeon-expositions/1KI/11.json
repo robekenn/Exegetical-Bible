@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "1KI"
+  },
+  "chapter": {
+    "number": 11,
+    "content": [
+      {
+        "type": "verse",
+        "number": 40,
+        "endVerse": 43,
+        "content": [
+          "God threatened Solomon, on account of his setting up other gods, that he would rend away a great part of the kingdom from him, and that he would set up another king in his place.1 Kings 11:40-43. Solomon sought therefore to kill Jereboam. And Jeroboam arose, and fled into Egypt, unto Shishak king of Egypt, and was in Egypt until the death of Solomon. And the rest of the acts of Solomon, and all that he did, and his wisdom, are they not written in the book of the acts of Solomon? And the time that Solomon reigned in Jerusalem over all Israel was forty years. And Solomon slept with his fathers, and was buried in the city of David his father: and Rehoboam his son reigned in his stead.After great mountains there usually come low hills.\n\nAfter Solomon comes Rehoboam. Grace does not run in the blood, we may be sure, for even human wisdom does not descend from father to son. There is no necessary transmission of gifts and talents, much less of grace, from one generation to another.\n\nThis exposition consisted of readings from 1 Kings 11:40-43; 1 Kings 12."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/1KI/11"
+}

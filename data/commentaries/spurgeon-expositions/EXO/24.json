@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "EXO"
+  },
+  "chapter": {
+    "number": 24,
+    "content": [
+      {
+        "type": "verse",
+        "number": 1,
+        "endVerse": 10,
+        "content": [
+          "Exodus 24:1-2. And he said unto Moses, Come up unto the LORD, thou, and Aaron, Nadab, and Abihu, and seventy of the elders of Israel; and worship ye afar off. And Moses alone shall come near the LORD: but they shall not come nigh; neither shall the people go up with him.Nearer to God than the people were allowed to come, but still at a distance from him. It was a covenant of distance, — bounds were set about the mount lest the people should come too near. Yet they were near unto God as compared with the heathen, but far off as compared with those who now, by the teaching of the Spirit of God, have been brought near to God through the precious blood of Jesus. Moses alone could come near to Jehovah on mount Sinai, the people could not go up with him, — nor even with the man who was their mediator with God, for such Moses was; but you and I, beloved, can go up with him who is far greater than Moses, —with him who is the one Mediator between God and men, the man Christ at Jesus, for God “hath raised us up together, and made us sit together in heavenly places in Christ Jesus.”Exodus 24:3-8.\n\nAnd Moses came and told the people all the words of the LORD, and all the judgments: and all the people answered with one voice, and said, All the words which the LORD hath said will we do. And Moses wrote all the words of the LORD, and rose up early in the morning, and builded an altar under the hill, and twelve pillars, according to the twelve tribes of Israel.\n\nAnd he sent young men of the children of Israel, which offered burnt offerings, and sacrificed peace offerings of oxen unto the LORD. And Moses took half of the blood, and put it in basons; and half of the blood he sprinkled on the altar. And he took the book of the covenant, and read in the audience of the people: and they said, All that the LORD hath said will we do, and be obedient. And Moses took the blood, and sprinkled it on the people, and said, Behold the blood of the covenant, which the LORD hath made with you concerning all these words.There is a double power about the blood; — towards God an atonement, that is the blood sprinkled on the altar, — and towards ourselves a sense of reconciliation, thus must the blood be sprinkled upon us that we may prove its cleansing power.Exodus 24:9-10. Then went up Moses, and Aaron, Nadab, and Abihu, and seventy of the elders of Israel: and they saw the God of Israel: and there was under his feet as it were a paved work of a sapphire stone, and as it were the body of heaven in his clearness. This exposition consisted of readings from Hebrews 9, and Exodus 24:1-10."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/EXO/24"
+}

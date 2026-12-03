@@ -1,0 +1,31 @@
+{
+  "commentary": {
+    "id": "spurgeon-expositions",
+    "name": "Spurgeon — Commentary and Expositions (including Matthew)",
+    "website": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/",
+    "licenseNotice": "Public-domain historical text, prepared by SermonIndex.net. Includes Matthew commentary, Scripture expositions and sermons. Original source ranges retained; formatting normalized. Coverage varies; this is not a complete commentary on every Bible verse.",
+    "language": "eng",
+    "textDirection": "ltr",
+    "numberOfBooks": 59,
+    "totalNumberOfChapters": 639
+  },
+  "book": {
+    "id": "EXO"
+  },
+  "chapter": {
+    "number": 13,
+    "content": [
+      {
+        "type": "verse",
+        "number": 21,
+        "endVerse": 22,
+        "content": [
+          "We are going to read once more the familiar story of how the Lord relieved his people from the power of Egypt after he had brought them out of the house of bondage.Exodus 13:21-22. And the LORD went before them by day in a pillar of a cloud, to lead them the way: and by night in pillar of fire, to give them light; to go by day and night: he took not away the pillar of the cloud by day, nor the pillar of fire by night, from before the people. This exposition consisted of readings from Exodus 13:21-22; Exodus 14."
+        ]
+      }
+    ],
+    "introduction": []
+  },
+  "sourceUrl": "https://sermonindex4.b-cdn.net/commentary/spurgeon/EXO/13"
+}

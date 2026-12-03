@@ -41,5 +41,10 @@
       "source": "/auth/callback",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/bible.js": {
+      "includeFiles": "data/commentaries/**"
+    }
+  }
 }
