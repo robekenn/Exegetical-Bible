@@ -135,3 +135,23 @@
  .study-composer-actions{gap:.6rem}
  .study-composer-actions>div{gap:.5rem}
 }
+
+/* Compact passage entry: book/chapter, then verse range and Attach. */
+.study-picker-fields{grid-template-columns:repeat(6,minmax(0,1fr));gap:.45rem}
+.study-picker-fields label:first-child{grid-column:span 4}
+.study-picker-fields label{grid-column:span 2}
+.study-picker-fields button{grid-column:span 2}
+.study-picker-fields label{font-size:.75rem}
+.study-picker-fields label small{display:inline;font-size:.65rem}
+.study-picker-heading h4{font-size:1rem}
+.study-attachment-picker{padding:.6rem}
+@media(max-width:760px){
+ .study-composer-actions{flex-wrap:nowrap;align-items:stretch;gap:.4rem}
+ .study-composer-actions>div{display:flex;flex:1 1 auto;flex-wrap:nowrap;gap:.35rem}
+ .study-composer-actions>div>button{flex:1;min-width:0;font-size:.75rem;line-height:1.2}
+ .study-composer-actions>button.primary{width:auto;margin:0;min-height:44px;padding:.5rem .7rem}
+ .study-picker-fields input,.study-picker-fields select{padding:.45rem;min-height:44px}
+ .study-picker-fields label{align-self:stretch;align-content:end}
+ .study-picker-fields label small{display:none}
+ .study-picker-heading{margin-bottom:.4rem}
+}
