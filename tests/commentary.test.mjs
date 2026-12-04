@@ -113,3 +113,37 @@ test('cached choices discard a newly missing source, and rapid verse changes sha
   assert.match(d.getElementById('commentaryContent').textContent,/Available notes/);
  }finally{dom.window.close();}
 });
+
+test('commentary library starts with five, adds searched works, persists extras and removes them',async()=>{
+ const {dom,d,run}=await reader();
+ try{
+  d.getElementById('modal').showModal=function(){this.open=true;};d.getElementById('modal').close=function(){this.open=false;};
+  run(`state.commentaries=Array.from({length:8},(_,i)=>({id:'work-'+i,name:i===7?'<Extra work>':'Work '+i}));api=async path=>path.startsWith('available_commentaries/')?{commentaries:state.commentaries}:{commentary:{name:'Fixture work'},chapter:{content:[{type:'verse',number:1,content:['Fixture note']}]}};`);
+  await run('renderStudy()');assert.equal(d.querySelectorAll('#commentarySelect option').length,5);
+  d.getElementById('addCommentaries').click();assert.equal(d.getElementById('modal').open,true);
+  assert.equal(d.querySelectorAll('#commentaryLibrary input:disabled').length,5);
+  const search=d.getElementById('commentarySearch');search.value='extra';search.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(d.querySelectorAll('.commentary-library-row:not([hidden])').length,1);
+  assert.equal(d.querySelector('extra'),null);
+  d.querySelector('#commentaryLibrary input[value="work-7"]').checked=true;
+  d.getElementById('commentaryLibrary').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));await tick();
+  assert.equal(d.querySelectorAll('#commentarySelect option').length,6);
+  assert.match(dom.window.localStorage.getItem('exegetical-commentary-additions'),/work-7/);
+  await run('renderStudy()');assert.equal(d.querySelectorAll('#commentarySelect option').length,6);
+  d.getElementById('commentarySelect').value='work-7';d.getElementById('commentarySelect').dispatchEvent(new dom.window.Event('change'));await tick();
+  assert.equal(run('state.commentary'),'work-7');
+  d.getElementById('addCommentaries').click();d.querySelector('#commentaryLibrary input[value="work-7"]').checked=false;
+  d.getElementById('commentaryLibrary').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));await tick();
+  assert.equal(d.querySelectorAll('#commentarySelect option').length,5);assert.equal(run('state.commentary'),'work-0');
+ }finally{dom.window.close();}
+});
+
+test('saved commentary additions remain chapter-filtered and isolated between accounts',async()=>{
+ const {dom,d,run}=await reader();
+ try{
+  run(`state.commentaries=Array.from({length:8},(_,i)=>({id:'work-'+i,name:'Work '+i}));account={cacheKey:key=>'user-first-'+key};localStorage.setItem('user-first-exegetical-commentary-additions',JSON.stringify(['work-6','work-7']));api=async path=>path.startsWith('available_commentaries/')?{commentaries:state.commentaries.slice(0,7)}:{commentary:{name:'Fixture'},chapter:{content:[]}};`);
+  await run('renderStudy()');assert.deepEqual([...d.querySelectorAll('#commentarySelect option')].map(o=>o.value),['work-0','work-1','work-2','work-3','work-4','work-6']);
+  await run(`account={cacheKey:key=>'user-second-'+key};renderStudy()`);assert.equal(d.querySelectorAll('#commentarySelect option').length,5);
+  await run(`account=null;renderStudy()`);assert.equal(d.querySelectorAll('#commentarySelect option').length,5);
+ }finally{dom.window.close();}
+});

@@ -348,6 +348,28 @@ async function availableChapterCommentaries(path){
  if(!commentaryChecks.has(path))commentaryChecks.set(path,api(path).finally(()=>commentaryChecks.delete(path)));
  return commentaryChecks.get(path);
 }
+function commentaryShelfKey(){return account?.cacheKey('exegetical-commentary-additions')||'exegetical-commentary-additions';}
+function commentaryAdditions(){const ids=stored(commentaryShelfKey(),[]);return new Set(Array.isArray(ids)?ids.filter(id=>typeof id==='string'):[]);}
+function openCommentaryLibrary(available,id){
+ const defaults=new Set(available.slice(0,5).map(c=>c.id)),covered=new Set(available.map(c=>c.id)),added=commentaryAdditions(),ownerKey=commentaryShelfKey();
+ const works=[...new Map([...available,...state.commentaries].map(c=>[c.id,c])).values()];
+ modal('Add commentaries',`<form id="commentaryLibrary" class="commentary-library"><label class="sr-only" for="commentarySearch">Search commentaries</label><input id="commentarySearch" type="search" placeholder="Search commentaries" autocomplete="off"><div class="commentary-library-list">${works.map(c=>`<label class="commentary-library-row"><input type="checkbox" value="${esc(c.id)}" ${defaults.has(c.id)||added.has(c.id)?'checked':''} ${defaults.has(c.id)?'disabled':''}><span><strong>${esc(c.name)}</strong><small>${defaults.has(c.id)?'Included':covered.has(c.id)?'Available for this chapter':'No notes for this chapter'}</small></span></label>`).join('')}</div><p id="commentarySearchEmpty" class="muted" hidden>No matching commentaries.</p><button type="submit" class="primary">Done</button></form>`);
+ const form=$('commentaryLibrary');
+ $('commentarySearch').oninput=event=>{
+  const search=event.target.value.trim().toLocaleLowerCase();let count=0;
+  form.querySelectorAll('.commentary-library-row').forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(search);if(!row.hidden)count++;});
+  $('commentarySearchEmpty').hidden=count>0;
+ };
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(ownerKey!==commentaryShelfKey()||id!==studyId){$('modal').close();toast('Reopen the commentary list for your current passage.');return;}
+  const selected=[...form.querySelectorAll('input[type="checkbox"]:checked:not(:disabled)')].map(el=>el.value);
+  // Preserve saved works missing from a temporarily incomplete provider catalog.
+  const known=new Set(works.map(c=>c.id));for(const previous of added)if(!known.has(previous)||defaults.has(previous))selected.push(previous);
+  try{localStorage.setItem(ownerKey,JSON.stringify([...new Set(selected)]));}catch{toast('Could not save your commentary choices. Please try again.');return;}
+  $('modal').close();void renderStudy().then(()=>{if(state.tab==='commentary')$('commentarySelect')?.focus({preventScroll:true});});
+ };
+}
 async function renderCommentary(root,quote,id){
  if(deuterocanonicalPassage()){
   const link=haydockReference();
@@ -359,14 +381,17 @@ async function renderCommentary(root,quote,id){
  let selected=state.commentary;
  const chapter=state.chapter,bookId=state.book,coveragePath=`available_commentaries/${bookId}/${chapter}.json`;
  const restoreFocus=document.activeElement?.id==='commentarySelect';
- root.innerHTML=`<label class="label" for="commentarySelect">Commentary</label><select id="commentarySelect" aria-describedby="commentaryHelp" disabled><option>Checking chapter commentaries…</option></select><p id="commentaryHelp" class="muted">Checking authors with notes for this chapter.</p>${quote}<div id="commentaryContent" aria-busy="true"><p class="loading" role="status">Opening commentary…</p></div>`;
+ root.innerHTML=`<label class="label" for="commentarySelect">Commentary</label><div class="commentary-chooser"><select id="commentarySelect" aria-describedby="commentaryHelp" disabled><option>Checking chapter commentaries…</option></select><button id="addCommentaries" type="button" disabled>Add more</button></div><p id="commentaryHelp" class="muted">Checking authors with notes for this chapter.</p>${quote}<div id="commentaryContent" aria-busy="true"><p class="loading" role="status">Opening commentary…</p></div>`;
  const content=$('commentaryContent'),select=$('commentarySelect');
  let availability;
  try{
   availability=await availableChapterCommentaries(coveragePath);
   if(id!==studyId)return;
   if(!Array.isArray(availability.commentaries))throw Error('Could not check chapter commentaries. Please try again.');
-  const choices=availability.commentaries;
+  const added=commentaryAdditions();
+  const choices=availability.commentaries.filter((work,index)=>index<5||added.has(work.id));
+  $('addCommentaries').disabled=false;
+  $('addCommentaries').onclick=()=>openCommentaryLibrary(availability.commentaries,id);
   if(!choices.some(work=>work.id===selected))selected=choices[0]?.id;
   const help=$('commentaryHelp');
   help.textContent=availability.incomplete?'Some commentaries could not be checked.':'Showing authors with notes or an introduction for this chapter.';
