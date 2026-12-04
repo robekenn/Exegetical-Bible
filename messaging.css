@@ -176,3 +176,17 @@
  content:'';position:absolute;left:-1px;top:15%;bottom:15%;width:1px;
  background:color-mix(in srgb,var(--accent) 25%,var(--line));pointer-events:none;
 }
+
+/* Conversation actions share a single soft menu surface. */
+.message-workspace .chat-options>div{
+ background:var(--soft);padding:3px;border-color:var(--line);border-radius:9px;
+}
+.message-workspace .chat-options>div>button:not(.primary){
+ position:relative;border:0;background:transparent;border-radius:6px;
+ padding:.6rem .8rem;min-height:44px;
+}
+.message-workspace .chat-options>div>button:not(.primary):hover{background:var(--paper)}
+.message-workspace .chat-options>div>button+button::before{
+ content:'';position:absolute;top:0;left:10%;right:10%;height:1px;
+ background:color-mix(in srgb,var(--accent) 25%,var(--line));pointer-events:none;
+}
