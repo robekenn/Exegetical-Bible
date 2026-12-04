@@ -54,6 +54,7 @@ test('message inbox preserves direct messages and sends mixed attachments to gro
   get('attachSelection').click();
   get('openNotePicker').click();
   assert.equal(get('openNotePicker').getAttribute('aria-expanded'),'true');
+  assert.equal(document.activeElement,get('openNotePicker'));
   assert.equal(get('studyAttachmentPicker').querySelector('section').hidden,true);
   assert.equal(get('addNotebookAttachment').disabled,true);
   get('attachNote').value='key';
@@ -62,6 +63,7 @@ test('message inbox preserves direct messages and sends mixed attachments to gro
   assert.equal(get('studyAttachmentPicker').hidden,true);
   get('openAttachmentPicker').click();
   assert.equal(get('studyAttachmentPicker').querySelector('section').hidden,false);
+  assert.equal(document.activeElement,get('openAttachmentPicker'));
   get('attachBook').value='ROM';
   get('attachChapter').value='8';
   get('attachStart').value='1';
