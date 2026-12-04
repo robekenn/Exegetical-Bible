@@ -154,7 +154,7 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
     });
    }
    function attach(item){
-    try{addAttachment(draft,item);drawAttachments();status.textContent='Attachment ready to send. Review it above, then press Send.';return true;}
+    try{addAttachment(draft,item);drawAttachments();status.textContent='';return true;}
     catch(error){status.textContent=error.message;}
    }
    $('attachSelection').onclick=()=>attach({kind:'passage',reference:currentPassage()});
