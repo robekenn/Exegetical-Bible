@@ -229,10 +229,14 @@ test('account cursor survives same-device sync, stays isolated and is deleted on
  try{await a.store.load();a.store.start('mark-v1');a.store.setCursor('mark-v1',1,'reflection',true);await a.store.flush();a.store.dispose();a=signed(server,'first',storage);await a.store.load();assert.deepEqual(a.store.state.runs['mark-v1'].cursor,{session:1,stepId:'reflection',active:true});a.setUser('second');await a.store.load();assert.equal(a.store.state.runs['mark-v1'],undefined);a.setUser('first');await a.store.load();a.store.quit('mark-v1');await a.store.flush();assert.doesNotMatch(storage.getItem('exegetical-user-first-plans'),/reflection/);}finally{a.store.dispose();}
 });
 
-test('community navigation preserves the personal plan catalog and asks guests to sign in',async()=>{
+test('Plans combines shared studies and personal plans without a redundant landing page',async()=>{
  await ui(async({d})=>{
-  d.getElementById('plansNav').click();assert.ok(d.querySelector('[data-plan-action="community"]'));
-  d.querySelector('[data-plan-action="community"]').click();await tick();assert.match(d.getElementById('plansPage').textContent,/Sign in to join/);
-  d.querySelector('[data-community-action="personal"]').click();assert.equal(d.querySelectorAll('.plan-card').length,8);
+  d.getElementById('plansNav').click();
+  assert.equal(d.querySelector('[data-plan-action="community"]'),null);
+  assert.match(d.querySelector('#appStudyHome').textContent,/Sign in to join/);
+  assert.equal(d.querySelectorAll('.plan-card').length,8);
+  d.querySelector('[data-filter="started"]').click();
+  assert.ok(d.querySelector('#appStudyTitle'));
+  assert.match(d.querySelector('#plansPage').textContent,/A fresh beginning/);
  });
 });
