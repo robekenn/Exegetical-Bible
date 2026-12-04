@@ -18,7 +18,7 @@ test('message inbox preserves direct messages and sends mixed attachments to gro
  const state={book:'JHN',chapter:3,verse:16,translation:'BSB',books:[{id:'JHN',name:'John'},{id:'ROM',name:'Romans'}],notes:{key:note}};
  const summaries=[{person:friend,created_at:'2026-11-06T01:00:00Z',preview:'Legacy message'}];
  const legacy={id:'legacy',sender:friend,body:'Legacy message',verse:{book:'JHN',chapter:3,verse:16,translation:'BSB'},created_at:'2026-11-06T01:00:00Z'};
- const sent=[];
+ const sent=[],visited=[];
  const db=()=>({
   rpc(name,args){
    if(name==='study_chat_summaries')return [...summaries];
@@ -42,10 +42,15 @@ test('message inbox preserves direct messages and sends mixed attachments to gro
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  try{
   const ui=createMessaging({db,me:()=>({id:owner}),run:async x=>x,esc,state,currentPassage:()=>selected,
+   navigation:()=>'<nav aria-label="Community pages"><button data-community="profile">Profile</button><button data-community="friends">Friends</button><button data-community="messages" aria-current="page">Messages</button><button data-community="privacy">Privacy</button></nav>',navigate:tab=>visited.push(tab),
    modal:(_,body)=>get('modal').innerHTML=body,openFriends(){},openVerse(){},act(){},report(){},block(){}});
   await ui.open({friends:[friend,second],blocked:new Set(),names:id=>id,person:friend});
   assert.match(get('studyMessageRows').textContent,/Legacy message/);
   assert.ok(get('studyMessageRows').querySelector('[data-study-passage]'));
+  assert.equal(document.querySelector('[data-community="messages"]').getAttribute('aria-current'),'page');
+  for(const tab of ['profile','friends','messages','privacy'])document.querySelector(`[data-community="${tab}"]`).click();
+  assert.deepEqual(visited,['profile','friends','privacy']);
+
   get('newStudyGroup').click();
   get('studyGroupName').value='Evening study';
   for(const checkbox of get('newGroupForm').querySelectorAll('input[type=checkbox]'))checkbox.checked=true;
