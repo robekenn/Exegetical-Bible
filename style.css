@@ -623,3 +623,12 @@ body.christmas .brand>span:last-child::after{content:'Christmas season';display:
 .christmas-setting input:checked::after{left:21px;background:var(--paper)}
 @media(max-width:760px){body.christmas .brand>span:last-child::after{font-size:7px;letter-spacing:1.2px;margin-top:3px}body.christmas .brand>.logo::after{width:22px;height:21px;right:-8px;top:-5px}.christmas-setting{padding:14px}}
 @media print{body.christmas .brand>.logo::after,body.christmas .brand>span:last-child::after{display:none}}
+
+/* The shared X uses one size, icon and surface on every reader dialog. */
+#modal #closeModal,#mobileCloseStudy{
+ width:44px;height:44px;min-width:44px;min-height:44px;flex-shrink:0;
+ padding:11px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));
+ border-radius:8px;background:var(--soft);color:var(--ink);line-height:1;
+}
+#modal #closeModal svg,#mobileCloseStudy svg{display:block;width:20px;height:20px}
+#modal #closeModal:hover,#mobileCloseStudy:hover{background:var(--panel)}
