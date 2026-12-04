@@ -89,6 +89,13 @@ test('message inbox preserves direct messages and sends mixed attachments to gro
   assert.match(get('studyMessageRows').textContent,/<strong>Selected private note<\/strong>/);
   assert.ok(!get('studyMessageRows').querySelector('details p strong'));
   assert.equal(get('studyMessageAttachments').textContent,'');
+  const media={matches:true,addEventListener(){},removeEventListener(){}};
+  dom.window.matchMedia=()=>media;
+  await ui.open({friends:[friend,second],blocked:new Set(),names:id=>id});
+  assert.equal(document.querySelector('.message-community-nav').hidden,false);
+  assert.ok(document.querySelector('.thread-open'));
+  assert.ok(get('studyMessageForm'));
+  assert.equal(sent.length,1);
   ui.invite();
   await get('copyStudyInvite').onclick();
   assert.equal(copied,'https://example.test/?invite=1');

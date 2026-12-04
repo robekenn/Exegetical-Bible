@@ -252,3 +252,22 @@
  .study-composer-actions>button.primary{align-self:stretch}
  .message-workspace .message-back{display:inline-block}
 }
+
+/* Desktop is one stable inbox-and-conversation workspace. */
+@media(min-width:761px){
+ .message-community-nav{padding:.5rem 1rem}
+ .message-inbox{gap:.75rem;padding:.9rem}
+ .message-inbox header{padding:0 .2rem}
+ .message-inbox h3{font-size:1.5rem}
+ .message-inbox-intro{font-size:.75rem}
+ .message-inbox-actions{grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);padding:3px}
+ .message-inbox-actions #newStudyGroup{grid-column:auto}
+ .message-inbox-actions #messageFriends::before{display:block}
+ .message-workspace .message-inbox-actions>button:not(.primary){font-size:.72rem;min-height:42px;padding:.4rem .2rem}
+ .message-workspace .message-back{display:none}
+ .study-message-form{padding:.65rem 1rem}
+ .study-message-form textarea{height:3rem;min-height:3rem;max-height:8rem}
+ .study-composer-actions>button.primary{min-height:44px}
+ .message-workspace .study-composer-actions>div>button:not(.primary){min-height:44px;padding:.4rem .5rem}
+ #studyMessageStatus:empty{display:none}
+}

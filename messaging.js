@@ -4,11 +4,12 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
  const $=id=>document.getElementById(id);
  const drafts=new Map();
  let generation=0;
+ let removeNavigationListener=()=>{};
  const rpc=(name,args)=>run(db().rpc(name,args));
  const label=ref=>`${state.books.find(book=>book.id===ref.book)?.name||ref.book} ${ref.chapter}:${ref.verse}${ref.endVerse>ref.verse?'–'+ref.endVerse:''} · ${state.translations?.find(t=>t.id===ref.translation)?.shortName||state.translations?.find(t=>t.id===ref.translation)?.name||ref.translation}`;
  const title=(target,names)=>target.title||names(target.person);
 
- function reset(){generation++;drafts.clear();}
+ function reset(){removeNavigationListener();generation++;drafts.clear();}
 
  function invite(){
   const link=new URL('/?invite=1',location.origin).href;
@@ -38,13 +39,18 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
    </aside>
    <section class="message-pane" id="studyChatPane" aria-label="Active conversation"><div class="message-welcome"><h3>Make space for a conversation</h3><p>Choose a friend or start a group to share passages and notebook notes.</p></div></section>
   </div></div>`);
+  removeNavigationListener();
   const root=$('messageWorkspace');
+  const desktop=document.defaultView.matchMedia?.('(min-width:761px)');
+  const syncNavigation=()=>{const nav=root.parentElement?.querySelector('.message-community-nav');if(nav)nav.hidden=root.classList.contains('thread-open')&&!desktop?.matches;};
+  desktop?.addEventListener('change',syncNavigation);
+  removeNavigationListener=()=>desktop?.removeEventListener('change',syncNavigation);
   root.parentElement.querySelectorAll('[data-community]').forEach(button=>button.onclick=()=>{
    if(button.dataset.community!=='messages')navigate(button.dataset.community);
   });
   function setThreadOpen(open){
    root.classList.toggle('thread-open',open);
-   root.parentElement.querySelector('.message-community-nav').hidden=open;
+   syncNavigation();
   }
   const active=()=>generation===screen&&root.isConnected&&$('modal').open&&me()?.id===owner;
   const current=id=>active()&&id===threadGeneration;
@@ -283,7 +289,13 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
   $('messageInvite').onclick=invite;
   drawInbox();
   if(initialTarget)showThread(initialTarget);
-  try{await refreshInbox();}
+  try{
+   await refreshInbox();
+   if(active()&&desktop?.matches&&!selected&&!attachment&&!root.classList.contains('thread-open')){
+    const first=summaries.find(target=>!blocked.has(target.person))||(friends[0]?{person:friends[0]}:null);
+    if(first)showThread(first);
+   }
+  }
   catch(error){if(active())$('inboxStatus').textContent=error.message;}
   const inboxTimer=setInterval(()=>{
    if(!active()){clearInterval(inboxTimer);return;}
