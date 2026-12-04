@@ -39,7 +39,7 @@ export function payloadFor(key,notes,highlights){
 }
 export function applyStudyPayload(key,payload,notes,highlights){
  const {highlight,highlighted,...note}=payload;
- if(note.text)notes[key]=note;
+ if(note.text||note.tags?.length)notes[key]=note;
  else delete notes[key];
  if(highlighted)highlights[key]=highlight||true;
  else delete highlights[key];

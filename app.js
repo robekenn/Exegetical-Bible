@@ -690,18 +690,18 @@ function renderNotes(quote){
  const [first,last]=activeRange(),range=first!==last;
  const passage=verses().filter(v=>inRange(v.number));
  const allHighlighted=passage.every(v=>highlightedVerse(v.number));
- root.innerHTML=`<div class="study-tool-intro note-intro"><h3>Make it your own</h3><p class="muted">Your private note on ${esc(passageLabel())}.</p></div>
- <details class="note-passage"><summary>Read the selected passage</summary>${quote}</details>
- <div class="note-editor-heading"><label for="noteText">Your note</label><span class="save-status" id="saveStatus" role="status">${esc(account?.status()||'Saved on this device.')}</span></div>
- <textarea id="noteText" data-note-key="${esc(k)}" maxlength="200000" class="study-note-editor" placeholder="What stands out to you?">${esc(state.notes[k]?.text||'')}</textarea>
- <details class="note-writing-help"><summary>Need a starting point?</summary><p class="muted">Add a prompt to your note, then make space to reflect.</p><div class="note-prompts"><button type="button" data-note-prompt="Observation">Observe</button><button type="button" data-note-prompt="Interpretation">Understand</button><button type="button" data-note-prompt="Application">Apply</button></div></details>
- <section class="study-note-tags" aria-labelledby="noteTagsHeading"><h4 id="noteTagsHeading">Organize this note</h4><p class="muted" id="noteTagsHelp">Add tags to find this passage in My notebook. Separate tags with commas.</p>
+ root.innerHTML=`<details class="note-passage"><summary>Passage</summary>${quote}</details>
+ <div class="note-editor-heading"><label for="noteText">Note</label><span class="save-status" id="saveStatus" role="status">${esc(account?.status()||'Saved on this device.')}</span></div>
+ <textarea id="noteText" data-note-key="${esc(k)}" maxlength="200000" class="study-note-editor" placeholder="Write your note…">${esc(state.notes[k]?.text||'')}</textarea>
+ <section class="study-note-tags" aria-labelledby="noteTagsHeading"><h4 id="noteTagsHeading">Tags</h4>
   <div id="studyNoteTagList"></div>
-  <form id="studyNoteTagForm"><label class="label" for="studyNoteTags">Tags</label><div class="note-tag-input"><input id="studyNoteTags" maxlength="500" placeholder="e.g. Prayer, Questions" aria-describedby="noteTagsHelp noteTagStatus"><button type="submit">Save tags</button></div></form>
+  <label class="sr-only" for="studyNoteTagSelect">Choose a tag</label><select id="studyNoteTagSelect"></select>
+  <form id="studyNoteTagForm"><label class="sr-only" for="studyNoteTags">New tag</label><div class="note-tag-input"><input id="studyNoteTags" maxlength="500" placeholder="New tag" aria-describedby="noteTagStatus"><button type="submit">Add tag</button></div></form>
   <p id="noteTagStatus" class="muted" role="status"></p>
  </section>
- <div class="button-row note-passage-actions"><button id="highlightVerse">${allHighlighted?'Remove highlight':range?'Highlight verses':'Highlight verse'}</button><button id="copyVerse">Copy ${range?'passage':'verse'}</button><button id="sendVerseToFriend">Send to friend</button></div>
- <details class="note-more"><summary>More note options</summary><button id="deleteNote" class="danger">Delete this note</button><p class="muted">Export a backup from My notebook.</p></details>
+ <div class="button-row note-passage-actions" role="group" aria-label="Passage actions"><button id="highlightVerse">${allHighlighted?'Remove highlight':'Highlight'}</button><button id="copyVerse">Copy</button><button id="sendVerseToFriend">Send</button></div>
+ <details class="note-writing-help"><summary>Writing prompts</summary><div class="note-prompts" role="group" aria-label="Writing prompts"><button type="button" data-note-prompt="Observation">Observe</button><button type="button" data-note-prompt="Interpretation">Understand</button><button type="button" data-note-prompt="Application">Apply</button></div></details>
+ <details class="note-more"><summary>More options</summary><button id="deleteNote" class="danger">Delete note</button></details>
  ${account?.isUser()?'':'<p class="muted note-privacy">Guest notes stay in this browser. Sign in to save them to an account.</p>'}`;
  const editor=$('noteText');
  const canEdit=()=>!account||account.canEdit();
@@ -715,7 +715,10 @@ function renderNotes(quote){
  const tagInput=$('studyNoteTags'),tagStatus=$('noteTagStatus');
  function renderTags(){
   const tags=state.notes[k]?.tags||[];
-  tagInput.value=tags.join(', ');
+  const known=[...new Map(['Prayer','Questions','Promises','Faith',...Object.values(state.notes).flatMap(note=>note.tags||[]),...Object.values(state.highlights).flatMap(highlight=>highlight?.tags||[])].map(tag=>[tag.toLowerCase(),tag])).values()].sort((a,b)=>a.localeCompare(b));
+  const available=known.filter(tag=>!tags.some(selected=>selected.toLowerCase()===tag.toLowerCase()));
+  $('studyNoteTagSelect').innerHTML='<option value="">Choose a tag…</option>'+available.map(tag=>`<option value="${esc(tag)}">${esc(tag)}</option>`).join('');
+  $('studyNoteTagSelect').disabled=!canEdit()||tags.length>=12;
   $('studyNoteTagList').innerHTML=tags.length?`<ul class="notebook-tags" aria-label="Note tags">${tags.map((tag,index)=>`<li>${esc(tag)}<button type="button" data-remove-note-tag="${index}" aria-label="Remove tag ${esc(tag)}">×</button></li>`).join('')}</ul>`:'';
   $('studyNoteTagList').querySelectorAll('[data-remove-note-tag]').forEach(button=>button.onclick=()=>{
    if(!canEdit()||!state.notes[k])return;
@@ -725,16 +728,21 @@ function renderNotes(quote){
   });
  }
  function storeTags(tags){
-  state.notes[k]={...state.notes[k],tags,updatedAt:new Date().toISOString()};
+  if(!tags.length&&!state.notes[k]?.text?.trim())delete state.notes[k];
+  else state.notes[k]={text:'',book:state.book,bookName:book().name,chapter:state.chapter,verse:first,...(range?{endVerse:last}:{}),...state.notes[k],tags,updatedAt:new Date().toISOString()};
   const ok=saveNote();
-  tagStatus.textContent=ok?'Tags saved.':'Could not save tags. Export a backup before leaving.';
+  tagStatus.textContent=ok?'':'Could not save tags. Export a backup before leaving.';
   renderTags();
  }
  $('studyNoteTagForm').onsubmit=event=>{
   event.preventDefault();
   if(!canEdit())return;
-  if(!state.notes[k]){tagStatus.textContent='Write a note first, then save its tags.';editor.focus();return;}
-  try{storeTags(parseNotebookTags(tagInput.value));}
+  try{storeTags(parseNotebookTags([...(state.notes[k]?.tags||[]),tagInput.value].join(', ')));tagInput.value='';}
+  catch(error){tagStatus.textContent=error.message;}
+ };
+ $('studyNoteTagSelect').onchange=event=>{
+  if(!canEdit()||!event.target.value)return;
+  try{storeTags(parseNotebookTags([...(state.notes[k]?.tags||[]),event.target.value].join(', ')));}
   catch(error){tagStatus.textContent=error.message;}
  };
  tagInput.disabled=!canEdit();
@@ -752,7 +760,7 @@ function renderNotes(quote){
  editor.oninput=()=>{
   if(!canEdit())return;
   const text=editor.value;
-  if(text.trim())state.notes[k]={...(state.notes[k]?.tags?{tags:state.notes[k].tags}:{}),text,book:state.book,bookName:book().name,chapter:state.chapter,verse:first,...(range?{endVerse:last}:{}),updatedAt:new Date().toISOString()};
+  if(text.trim()||state.notes[k]?.tags?.length)state.notes[k]={...(state.notes[k]?.tags?{tags:state.notes[k].tags}:{}),text,book:state.book,bookName:book().name,chapter:state.chapter,verse:first,...(range?{endVerse:last}:{}),updatedAt:new Date().toISOString()};
   else{delete state.notes[k];renderTags();}
   $('saveStatus').textContent=saveNote()?(account?.status()||'Saved on this device.'):'Could not save. Export a backup before leaving.';
  };
@@ -1427,7 +1435,7 @@ function notebook(){
    const name=bookNames.get(passage.book)||passage.book;
    const range=passage.first===passage.last?String(passage.first):`${passage.first}–${passage.last}`;
    return {...passage,name,label:`${name} ${passage.chapter}:${range}`};
-  }):Object.entries(state.notes).filter(([,note])=>note.text).map(([key,note])=>({...note,key,label:`${note.bookName} ${note.chapter}:${noteVerseLabel(note)}`}));
+  }):Object.entries(state.notes).filter(([,note])=>note.text||note.tags?.length).map(([key,note])=>({...note,key,label:`${note.bookName} ${note.chapter}:${noteVerseLabel(note)}`}));
   const selectedTag=tag.value;
   const availableTags=new Map();
   for(const entry of entries)for(const value of entry.tags||[])availableTags.set(value.toLowerCase(),value);
@@ -1471,7 +1479,7 @@ function notebook(){
   }
   list.innerHTML=matches.map(note=>`<article class="notebook-entry">
    <button type="button" data-note="${esc(note.key)}">${esc(note.label)} ↗</button>
-   <button type="button" data-share-note="${esc(note.key)}">Share note</button>
+   ${note.text?`<button type="button" data-share-note="${esc(note.key)}">Share note</button>`:''}
    <p>${esc(note.text)}</p>
    <small class="muted">${esc(new Date(note.updatedAt).toLocaleDateString())}</small>
    ${notebookTagsMarkup(note.tags)}
@@ -1481,8 +1489,9 @@ function notebook(){
    const {key,tags:original}=matches[index];
    bindNotebookTags(card,()=>card.isConnected&&$('modal').open,tags=>{
     const note=state.notes[key];
-    if(!note?.text||JSON.stringify(note.tags||[])!==JSON.stringify(original||[]))throw Error('These tags changed. Reopen the notebook to see the latest version.');
-    state.notes[key]={...note,tags,updatedAt:new Date().toISOString()};
+    if(!note||JSON.stringify(note.tags||[])!==JSON.stringify(original||[]))throw Error('These tags changed. Reopen the notebook to see the latest version.');
+    if(!note.text.trim()&&!tags.length)delete state.notes[key];
+    else state.notes[key]={...note,tags,updatedAt:new Date().toISOString()};
     tagsSaved(save('exegetical-notes',state.notes));
    });
   });

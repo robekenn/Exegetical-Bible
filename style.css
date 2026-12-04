@@ -632,3 +632,20 @@ body.christmas .brand>span:last-child::after{content:'Christmas season';display:
 }
 #modal #closeModal svg,#mobileCloseStudy svg{display:block;width:20px;height:20px}
 #modal #closeModal:hover,#mobileCloseStudy:hover{background:var(--panel)}
+
+/* Notes uses a quiet editor, attached tag chips and shared action bars. */
+.study-note-tags{margin:14px 0;padding:14px 0;border:0}
+.study-note-tags h4{margin-bottom:8px}
+#studyNoteTagSelect{width:100%;min-height:44px;font-size:16px;margin-bottom:8px}
+#noteTagStatus:empty{display:none}
+.study-note-tags .notebook-tags{margin:0 0 10px;gap:6px}
+.note-tag-input{flex-wrap:nowrap;gap:6px}
+.note-tag-input input{flex:1;min-width:0}
+.note-tag-input button{flex:none;border:0;background:var(--soft);border-radius:8px}
+.note-passage-actions,.note-writing-help .note-prompts{display:flex;gap:2px;background:var(--soft);border-radius:9px;padding:3px}
+.note-passage-actions button,.note-writing-help .note-prompts button{position:relative;flex:1;min-width:0;min-height:44px;border:0;border-radius:6px;background:transparent;font-size:12px;padding:8px 5px}
+.note-passage-actions button+button::before,.note-writing-help .note-prompts button+button::before{content:'';position:absolute;left:-1px;top:15%;bottom:15%;width:1px;background:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.note-passage-actions button:hover,.note-writing-help .note-prompts button:hover{background:var(--paper)}
+.note-more{margin:12px 0;padding:12px 0}
+.note-passage{margin:0 0 14px}
+#noteText.study-note-editor{min-height:190px}

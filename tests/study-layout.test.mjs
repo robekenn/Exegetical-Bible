@@ -34,7 +34,8 @@ test('study editor tags save on the whole selection, survive edits and reloads, 
   assert.equal(Object.keys(saved).length,1);
   editor.value+=' with a reflection';editor.dispatchEvent(new dom.window.Event('input'));
   run('renderStudy()');
-  assert.equal(doc.getElementById('studyNoteTags').value,'Prayer, Questions');
+  assert.equal(doc.getElementById('studyNoteTags').value,'');
+  assert.match(doc.getElementById('studyNoteTagList').textContent,/Prayer/);
   doc.querySelector('[data-remove-note-tag="0"]').click();
   saved=JSON.parse(dom.window.localStorage.getItem('exegetical-notes'));
   assert.deepEqual(saved['JHN.1.1-2'].tags,['Questions']);
@@ -47,24 +48,27 @@ test('study editor tags save on the whole selection, survive edits and reloads, 
  }finally{dom.window.close();}
 });
 
-test('study tag validation protects empty notes and preserves saved tags on invalid input',()=>{
+test('tags attach without note text, combine with selected tags, survive sync and reject invalid additions',()=>{
  const {dom,doc,run}=reader();
  try{
   run(`state.tab='notes';renderStudy();`);
   const submit=()=>doc.getElementById('studyNoteTagForm').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
   doc.getElementById('studyNoteTags').value='Prayer';submit();
-  assert.match(doc.getElementById('noteTagStatus').textContent,/Write a note first/);
-  assert.equal(run('Object.keys(state.notes).length'),0);
+  assert.equal(run(`state.notes['JHN.1.1'].tags.join(',')`),'Prayer');
+  const picker=doc.getElementById('studyNoteTagSelect');picker.value='Questions';picker.dispatchEvent(new dom.window.Event('change'));
+  assert.equal(run(`state.notes['JHN.1.1'].tags.join(',')`),'Prayer,Questions');
+  assert.equal(run(`recordsToState([{passage:'JHN.1.1',payload:payloadFor('JHN.1.1',state.notes,{})}]).notes['JHN.1.1'].tags.length`),2);
   const editor=doc.getElementById('noteText');editor.value='My note';editor.dispatchEvent(new dom.window.Event('input'));
   doc.getElementById('studyNoteTags').value='Prayer';submit();
   doc.getElementById('studyNoteTags').value='x'.repeat(41);submit();
   assert.match(doc.getElementById('noteTagStatus').textContent,/40/);
-  assert.equal(run(`state.notes['JHN.1.1'].tags.join(',')`),'Prayer');
+  assert.equal(run(`state.notes['JHN.1.1'].tags.join(',')`),'Prayer,Questions');
   doc.getElementById('studyNoteTags').value='<img src=x onerror=alert(1)>';submit();
   assert.equal(doc.querySelector('#studyNoteTagList img'),null);
   assert.match(doc.getElementById('studyNoteTagList').textContent,/<img/);
   editor.value='';editor.dispatchEvent(new dom.window.Event('input'));
-  assert.equal(doc.getElementById('studyNoteTagList').textContent,'');
+  assert.equal(run(`state.notes['JHN.1.1'].tags.length`),3);
+  while(doc.querySelector('[data-remove-note-tag]'))doc.querySelector('[data-remove-note-tag]').click();
   assert.equal(run('Object.keys(state.notes).length'),0);
  }finally{dom.window.close();}
 });
