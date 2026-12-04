@@ -31,8 +31,8 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
   const initialTarget=person?{person}:null;
   modal('Messages',`<div class="message-workspace" id="messageWorkspace">
    <aside class="message-inbox" aria-label="Conversations">
-    <header><div><p class="eyebrow">STUDY TOGETHER</p><h3>Inbox</h3></div><button type="button" id="newStudyGroup">New group</button></header>
-    <div class="message-inbox-actions"><button type="button" id="messageFriends">Friends</button><button type="button" id="messageInvite">Invite a friend</button></div>
+    <header><div><p class="eyebrow">STUDY TOGETHER</p><h3>Inbox</h3><p class="message-inbox-intro">Direct messages &amp; study groups</p></div></header>
+    <div class="message-inbox-actions"><button type="button" id="newStudyGroup">New group</button><button type="button" id="messageFriends">Friends</button><button type="button" id="messageInvite">Invite friend</button></div>
     <p id="inboxStatus" class="muted" role="status">${attachment?'Choose a conversation to share this attachment.':'Loading conversations…'}</p>
     <div class="message-list" id="studyChatList" aria-label="Direct and group conversations"></div>
    </aside>
