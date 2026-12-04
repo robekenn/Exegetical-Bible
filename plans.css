@@ -109,3 +109,49 @@
 .community-post header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}.community-post header small{color:var(--muted);font-size:12px}.community-post-body{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.8 Arial}.community-post-body p{margin:15px 0}.community-post-actions{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:10px}.community-post-actions button{font-size:12px;min-height:44px;color:var(--accent)}.community-thread:empty{display:none}.community-thread{border-left:2px solid var(--line);padding-left:20px;margin-top:15px}.community-reply{padding:16px;background:var(--panel)}.community-status{line-height:1.7;color:var(--accent)}
 .community-editor{max-width:1000px;margin:25px auto}.community-editor label{display:block;font-size:13px;line-height:1.6;margin:16px 0 7px;font-weight:600}.community-editor input:not([type=checkbox]),.community-editor textarea,.community-editor select{display:block;width:100%;font-size:16px;padding:12px;box-sizing:border-box;background:var(--paper);border:1px solid var(--line);border-radius:8px}.community-editor textarea{min-height:110px;resize:vertical;line-height:1.7}.community-editor .editor-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px}.community-editor .editor-day{border:1px solid var(--line);border-radius:14px;padding:24px;margin:24px 0;background:var(--panel)}.community-editor .editor-day-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px}.community-editor .editor-day-toolbar h3{margin:0;font:25px var(--serif)}.community-editor .editor-actions{position:sticky;bottom:0;padding:15px;display:flex;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:12px;z-index:2}.community-editor .editor-actions button{min-height:44px;border:1px solid var(--line)}.community-editor [hidden]{display:none!important}.community-editor .editor-preview{border-top:1px solid var(--line);padding-top:24px;margin-top:24px}.community-editor .editor-preview p{white-space:pre-wrap;line-height:1.8}.community-editor .editor-rights{display:flex;align-items:flex-start;gap:12px}.community-editor .editor-rights input{margin-top:5px;flex:none}
 @media(max-width:760px){.community-study-card{padding:22px}.community-study-card h2{font-size:28px}.community-day-list article{align-items:flex-start}.community-day-list button{min-width:95px}.community-compose,.community-post{padding:18px}.community-thread{padding-left:12px}.community-editor .editor-columns{grid-template-columns:1fr;gap:0}.community-editor .editor-day{padding:16px}.community-plan-tabs{flex-wrap:wrap}}
+
+/* A single home for scheduled studies and personal reading. */
+.plans-home{padding-top:28px}
+.plans-home .plans-heading{align-items:center;margin-bottom:28px}
+.plans-home .plans-heading h1{font-size:36px;margin:0 0 6px;max-width:none}
+.plans-home .plans-heading>button{margin:0;flex-shrink:0}
+.plan-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.plan-section-heading h2{font-size:26px;margin:0}.plan-section-heading>span{font-size:12px}
+.app-study-section{padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.app-study-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
+.app-study-card{padding:24px;border-radius:14px;background:var(--soft);border:1px solid var(--line);min-width:0;overflow-wrap:anywhere}
+.app-study-card h3{font-size:29px}.app-study-card>p:not(.plan-kicker){color:var(--muted);font-size:14px;margin:0 0 16px}
+.app-study-card .plan-kicker{color:var(--accent)}.app-study-card .plan-metadata{margin:12px 0 18px}
+.app-study-card.is-next{background:var(--paper)}.app-study-card.is-next h3{font-size:24px}
+.app-study-manage{display:inline-block;margin-top:14px;font-size:12px;color:var(--accent)}
+.app-study-history{margin-top:16px;font-size:13px}.app-study-history summary{cursor:pointer;padding:12px 0;color:var(--muted)}
+.app-study-history button{display:flex;justify-content:space-between;gap:16px;text-align:start;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}
+.plans-home .plan-catalog-heading{margin:0 0 18px}.plans-home .plan-catalog-heading h2{font-size:26px}
+.plans-home .plan-filters,.plans-home .plan-kind-filters{display:flex;flex-wrap:nowrap;background:var(--soft);border:0;border-radius:10px;gap:0;padding:4px}
+.plans-home .plan-kind-filters{margin:0 0 20px;width:fit-content}
+.plans-home .plan-filters button,.plans-home .plan-kind-filters button{position:relative;flex:1;border:0;border-radius:7px;padding:8px 14px;min-height:44px;white-space:nowrap;font-size:12px;color:var(--muted);background:transparent}
+.plans-home .plan-filters button+button:before,.plans-home .plan-kind-filters button+button:before{content:'';position:absolute;left:0;top:20%;height:60%;width:1px;background:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.plans-home .plan-filters button[aria-pressed=true],.plans-home .plan-kind-filters button[aria-pressed=true]{color:var(--accent);font-weight:600}
+.plans-home .plan-continue{margin:0 0 28px;padding:20px;gap:18px}.plans-home .plan-continue h2{font-size:26px}
+@media(max-width:760px){
+ .plans-home{padding:24px 18px calc(110px + env(safe-area-inset-bottom,0px))}
+ .plans-home .plans-heading{display:flex;gap:12px;margin-bottom:22px;align-items:flex-start}
+ .plans-home .plans-heading h1{font-size:29px}.plans-home .plans-heading>div>p:last-child{font-size:13px}
+ .plans-home .plans-heading>button{font-size:12px;min-height:44px}
+ .plan-section-heading h2{font-size:23px}.app-study-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .app-study-card{padding:20px}.app-study-card h3{font-size:27px;margin-bottom:8px}
+ .app-study-card.is-next{padding:16px 20px}.app-study-card.is-next h3{font-size:22px}.app-study-card.is-next .plan-metadata{margin:6px 0}.app-study-card.is-next>button{padding-block:0}
+ .app-study-section{padding-bottom:22px;margin-bottom:24px}
+ .plans-home .plan-catalog-heading{gap:12px}.plans-home .plan-catalog-heading h2{font-size:24px}
+ .plans-home .plan-kind-filters{width:100%}.plans-home .plan-kind-filters button,.plans-home .plan-filters button{padding-inline:6px;font-size:11px;white-space:normal}
+ .plans-home .plan-catalog-grid{gap:14px}
+ .plans-home .plan-card{display:grid;grid-template-columns:88px minmax(0,1fr)}
+ .plans-home .plan-card-cover{min-height:0;padding:16px 10px;border:0;border-right:1px solid var(--line);justify-content:center;align-items:center;text-align:center}
+ .plans-home .plan-card-cover:after,.plans-home .plan-card-cover i,.plans-home .plan-card-cover small{display:none}
+ .plans-home .plan-card-cover>span{font-size:8px;letter-spacing:.6px}.plans-home .plan-card-cover>strong{font-size:22px;overflow-wrap:anywhere;letter-spacing:-.3px;max-width:100%}
+ .plans-home .plan-card-copy{padding:16px;min-width:0}.plans-home .plan-card-copy h3{font-size:22px;margin-bottom:8px}
+ .plans-home .plan-card-copy .plan-kicker{font-size:9px;margin-bottom:5px}
+ .plans-home .plan-card-copy>p:not(.plan-kicker){font-size:12px;line-height:1.6;margin-bottom:10px}
+ .plans-home .plan-card-open{padding-top:12px;font-size:13px}.plans-home .plan-metadata{font-size:10px;gap:4px 10px}
+ .plans-home .plan-sync-notice{margin:18px 0 0}
+}

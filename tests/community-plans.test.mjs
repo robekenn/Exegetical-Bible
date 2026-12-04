@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {communityRequest,communityState,safeStudyUrl} from '../community-plan-client.js';
+import {communityRequest,communityState,safeStudyUrl,featuredStudies} from '../community-plan-client.js';
 import {createCommunityPlans} from '../community-plans.js';
 import {createCommunityEditor} from '../community-plan-editor.js';
 import {parsePlanPassages,blankStudy,prepareStudy,validateStudy} from '../plan-editor-model.js';
@@ -28,7 +28,7 @@ test('request identities and deadlines prevent late account results from reachin
 function harness(){
  const dom=new JSDOM('<main id="surface"></main>',{url:'https://example.test'}),w=dom.window,root=w.document.getElementById('surface');
  let user={id:'first'},joined=false,progress=null,posts=[],lost=false;const calls=[];
- const run={id:'run',owner_id:'leader',starts_at:'2026-01-01T09:00:00Z',timezone:'UTC',community_state:'published'};
+ const run={id:'run',owner_id:'leader',starts_at:'2026-01-01T09:00:00Z',timezone:'UTC',community_state:'published',ends_at:'2026-12-02T09:00:00Z'};
  const content={title:'Fixture schedule',author:'Human fixture',description:'A test reference-only schedule.',credits:'Original test schedule.'};
  const session={session_number:1,title:'First day',passages:[{book:'MRK',chapter:1}],questions:[],devotional:null};
  const client={auth:{getSession:async()=>fixtureSession(user)},rpc:null};
@@ -50,7 +50,7 @@ function harness(){
 }
 test('community day flow keeps private writing separate and retains a stable share ID after failure',async()=>{
  const h=harness();try{
-  h.controller.mount(h.root);await tick();await h.click('overview');assert.match(h.root.textContent,/everyone enrolled/);await h.click('join');await h.click('day');
+  h.controller.mountHome(h.root);await tick();h.root.querySelector('[data-shared-run]').click();await tick();assert.match(h.root.textContent,/everyone enrolled/);await h.click('join');await h.click('day');
   await h.click('read');assert.equal(h.reading,true);h.controller.resume();await tick();
   const privateBox=h.root.querySelector('#communityPrivate');privateBox.value='Private writing';privateBox.dispatchEvent(new h.w.Event('input'));
   await h.click('next-step');assert.equal(h.progress.reflection,'Private writing');assert.equal(h.root.querySelector('#communityPublic').value,'');
@@ -63,7 +63,7 @@ test('community day flow keeps private writing separate and retains a stable sha
 });
 test('unsent community drafts restore to the same owner and clear from the screen on account change',async()=>{
  const h=harness();try{
-  h.controller.mount(h.root);await tick();await h.click('overview');await h.click('join');await h.click('day');await h.click('read');h.controller.resume();await tick();
+  h.controller.mountHome(h.root);await tick();h.root.querySelector('[data-shared-run]').click();await tick();await h.click('join');await h.click('day');await h.click('read');h.controller.resume();await tick();
   const box=h.root.querySelector('#communityPrivate');box.value='<private fixture>';box.dispatchEvent(new h.w.Event('input'));
   h.controller.mount(h.root);await tick();assert.equal(h.root.querySelector('#communityPrivate').value,'<private fixture>');
   h.setUser({id:'second'});assert.equal(h.root.textContent,'');h.controller.mount(h.root);await tick();assert.ok(!h.root.textContent.includes('<private fixture>'));
@@ -87,7 +87,7 @@ test('admin editor recovers local drafts, reorders days and escapes participant 
 
 test('a stale private draft survives reload and needs an explicit conflict choice',async()=>{
  const h=harness();try{
-  h.controller.mount(h.root);await tick();await h.click('overview');await h.click('join');await h.click('day');await h.click('read');h.controller.resume();await tick();
+  h.controller.mountHome(h.root);await tick();h.root.querySelector('[data-shared-run]').click();await tick();await h.click('join');await h.click('day');await h.click('read');h.controller.resume();await tick();
   const box=h.root.querySelector('#communityPrivate');box.value='This device’s draft';box.dispatchEvent(new h.w.Event('input'));h.externalReflection();
   h.controller.mount(h.root);await tick();assert.equal(h.root.querySelector('#communityPrivate').value,'This device’s draft');assert.ok(h.root.querySelector('#communityPrivateConflict'));
   assert.equal(h.progress.reflection,'Another device’s reflection');await h.click('private-device');assert.equal(h.progress.reflection,'This device’s draft');assert.equal(h.progress.revision,2);
@@ -100,4 +100,27 @@ test('community operations pin the initiating account token before the shared cl
  const client={auth:{getSession:async()=>({data:{session:{user:{id:'first'},access_token:'first-token'}}})},rpc:()=>query};
  const request=communityRequest({getUser:()=>user,getClient:()=>client});const pending=request('post',{body:'First account draft'});await tick();
  assert.deepEqual(header,['Authorization','Bearer first-token']);user={id:'second'};finish({data:{ok:true}});await assert.rejects(pending,/changed/);
+});
+
+test('featured studies uses server boundaries, one current study and the earliest future schedule across pages',async()=>{
+ const now='2026-12-04T12:00:00Z',calls=[];
+ const run=(id,start,end='2026-12-10T00:00:00Z',state='published')=>({id,starts_at:start,ends_at:end,community_state:state});
+ const ended=run('ended','2026-12-01T00:00:00Z',now),live=run('live',now),older=run('older','2026-12-03T00:00:00Z');
+ const future=Array.from({length:23},(_,i)=>run('future-'+i,new Date(Date.parse(now)+(24-i)*86400000).toISOString()));
+ const request=async(_,data)=>{calls.push(data);const rows=data.filter==='current'?[ended,older,live,run('archived',now,undefined,'archived')]:data.filter==='upcoming'?future:[ended,live,future[22]];return {rows:rows.slice(data.offset,data.offset+21),now,admin:true};};
+ const result=await featuredStudies(request);
+ assert.equal(result.current.id,'live');assert.equal(result.next.id,'future-22');assert.equal(result.admin,true);
+ assert.deepEqual(result.joined.map(r=>r.id),['ended']);assert.ok(calls.some(c=>c.filter==='upcoming'&&c.offset===20));
+ const empty=await featuredStudies(async()=>({rows:[],now}));assert.equal(empty.current,undefined);assert.equal(empty.next,undefined);
+});
+
+test('featured study opens its calendar and returns directly to Plans',async()=>{
+ const h=harness();try{
+  await h.controller.mountHome(h.root);
+  assert.equal(h.root.querySelectorAll('.app-study-card:not(.is-next)').length,1);
+  h.root.querySelector('[data-shared-run]').click();await tick();
+  assert.ok(h.root.querySelector('[data-community-action="join"]'));
+  assert.equal(h.root.querySelector('[data-community-action="catalog"]'),null);
+  await h.click('personal');assert.equal(h.reading,false);
+ }finally{h.dom.window.close();}
 });

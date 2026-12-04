@@ -28,3 +28,18 @@ export function communityState(run,now=Date.now()){
  return run.community_state==='archived'?'Archived':Date.parse(run.starts_at)>now?'Upcoming':Date.parse(run.ends_at)<=now?'Finished':'Reading together';
 }
 export function safeStudyUrl(value){return typeof value==='string'&&/^https:\/\/[^\s]+$/.test(value)?value:null;}
+
+// Use the server clock and release calendar (including timezone/DST boundaries).
+// Catalog pages contain 20 rows plus one look-ahead row.
+export async function featuredStudies(request){
+ async function collect(filter){
+  const rows=[];let result,offset=0;
+  do{result=await request('catalog',{filter,offset});rows.push(...result.rows.slice(0,20));offset+=20;}while(result.rows.length>20);
+  return {rows,now:Date.parse(result.now),admin:result.admin};
+ }
+ const [current,next,joined]=await Promise.all(['current','upcoming','joined'].map(collect));
+ const published=r=>r.community_state==='published';
+ const active=current.rows.filter(r=>published(r)&&Date.parse(r.starts_at)<=current.now&&Date.parse(r.ends_at)>current.now).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)||a.id.localeCompare(b.id))[0];
+ const upcoming=next.rows.filter(r=>published(r)&&Date.parse(r.starts_at)>next.now).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id))[0];
+ return {current:active,next:upcoming,admin:current.admin,joined:joined.rows.filter(r=>r.id!==active?.id&&r.id!==upcoming?.id)};
+}
