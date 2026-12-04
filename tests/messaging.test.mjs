@@ -48,6 +48,12 @@ test('message inbox preserves direct messages and sends mixed attachments to gro
   assert.match(get('studyMessageRows').textContent,/Legacy message/);
   assert.ok(get('studyMessageRows').querySelector('[data-study-passage]'));
   assert.equal(document.querySelector('[data-community="messages"]').getAttribute('aria-current'),'page');
+  assert.equal(document.querySelector('.message-community-nav').hidden,true);
+  document.querySelector('.message-back').click();
+  assert.equal(document.querySelector('.message-community-nav').hidden,false);
+  document.querySelector('[data-chat-index="0"]').click();
+  assert.equal(document.querySelector('.message-community-nav').hidden,true);
+
   for(const tab of ['profile','friends','messages','privacy'])document.querySelector(`[data-community="${tab}"]`).click();
   assert.deepEqual(visited,['profile','friends','privacy']);
 

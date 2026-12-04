@@ -42,6 +42,10 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
   root.parentElement.querySelectorAll('[data-community]').forEach(button=>button.onclick=()=>{
    if(button.dataset.community!=='messages')navigate(button.dataset.community);
   });
+  function setThreadOpen(open){
+   root.classList.toggle('thread-open',open);
+   root.parentElement.querySelector('.message-community-nav').hidden=open;
+  }
   const active=()=>generation===screen&&root.isConnected&&$('modal').open&&me()?.id===owner;
   const current=id=>active()&&id===threadGeneration;
   const key=target=>target.group_id||target.person;
@@ -77,7 +81,7 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
    threadGeneration++;
    selected=null;
    drawInbox();
-   root.classList.add('thread-open');
+   setThreadOpen(true);
    const pane=$('studyChatPane');
    pane.innerHTML=`<header class="message-pane-header"><button type="button" class="message-back">← Inbox</button><div><h3>Start a study group</h3><p class="muted">Choose 2 to 11 accepted friends.</p></div></header>
     <form id="newGroupForm" class="study-group-form"><label class="label" for="studyGroupName">Group name</label><input id="studyGroupName" class="full-input" maxlength="80" required>
@@ -102,7 +106,7 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
 
   function back(){
    threadGeneration++;
-   root.classList.remove('thread-open');
+   setThreadOpen(false);
    selected=null;
    drawInbox();
    $('studyChatPane').innerHTML='<div class="message-welcome"><h3>Choose a conversation</h3><p>Send a message, share passages, or attach a notebook note.</p></div>';
@@ -118,7 +122,7 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
    loading=false;
    olderAvailable=false;
    threadLimit=60;
-   root.classList.add('thread-open');
+   setThreadOpen(true);
    drawInbox();
    const draft=draftFor(target);
    let attachmentError='';

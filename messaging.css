@@ -113,7 +113,6 @@
 
 /* Visible actions belong to Messages, rather than the shared reader controls. */
 .message-workspace button:not(.primary):not(.message-inbox-row),
-#modal:has(.message-workspace) .modal-top button,
 .message-workspace .chat-options summary{
  border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));
  background:var(--soft);
@@ -232,3 +231,5 @@
  .message-community-nav{padding:.65rem .8rem}
  .message-community-nav.community-space .community-nav{margin:0}
 }
+
+.message-community-nav[hidden]{display:none}
