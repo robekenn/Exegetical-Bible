@@ -21,6 +21,10 @@ export function createCommunityPlans({account,esc,toast,openPassage,onRead,onSho
   const id=++epoch;
   if(!account.getUser?.()?.id){frame('<header class="plans-heading"><h1>Grow together.</h1><p>Sign in to join scheduled studies and reflect with the community.</p></header>');return;}
   if(view.type==='catalog'){stop();onBack();return;
+  }else if(view.type==='upcoming'){
+   frame('<p role="status">Loading upcoming studies…</p>');
+   const result=await featuredStudies(request);if(!current(id))return;
+   frame(`<header class="plans-heading"><div><h1>Upcoming studies</h1></div></header><div class="plan-catalog-grid">${result.upcoming.map(run=>`<article class="app-study-card"><p class="plan-kicker">STARTS ${esc(communityDate(run.starts_at,run.timezone))}</p><h2>${esc(run.content.title)}</h2><p>${esc(run.content.description)}</p><div class="plan-metadata"><span>${Number(run.session_count)} days</span><span>${esc(run.timezone)}</span></div>${button('View study →','overview',`data-run="${esc(run.id)}" class="plan-text-button"`)}</article>`).join('')||'<p class="muted">No upcoming studies are scheduled.</p>'}</div>`);
   }else if(view.type==='overview'){
    const result=await request('overview',params());if(!current(id))return;overview=result;
    const total=result.sessions.length,done=result.sessions.filter(s=>s.completed).length;
@@ -125,6 +129,7 @@ export function createCommunityPlans({account,esc,toast,openPassage,onRead,onSho
   if(action==='catalog-filter'){view={type:'catalog',offset:0,filter:el.dataset.filter};await load();return;}
   if(action==='calendar-page'){view.dayPage=Number(el.dataset.page)||0;await load();return;}
   if(action==='catalog'||action==='catalog-page'){reading=null;onReadingChange();view={type:'catalog',offset:Number(el.dataset.offset)||0,filter:action==='catalog-page'?view.filter:'all'};data=null;await load();return;}
+  if(action==='upcoming'){view={type:'upcoming'};await load();return;}
   if(action==='overview'){reading=null;onReadingChange();view={type:'overview',run:el.dataset.run||view.run};await load();return;}
   if(action==='join'){await request('join',params());await load();return;}
   if(action==='day'){view={type:'day',run:view.run,day:Number(el.dataset.day)};await load();return;}
@@ -178,8 +183,10 @@ export function createCommunityPlans({account,esc,toast,openPassage,onRead,onSho
   if(!surface.children.length)surface.innerHTML='<p class="muted" role="status">Loading the shared study…</p>';
   try{
    const result=await featuredStudies(request);if(!valid())return;
-   const card=(run,next=false)=>`<article class="app-study-card ${next?'is-next':''}"><p class="plan-kicker">${next?'UP NEXT':'READING TOGETHER'}</p><h3>${esc(run.content.title)}</h3>${!next?`<p>${esc(run.content.description)}</p>`:''}<div class="plan-metadata"><span>${Number(run.session_count)} days</span><span>${esc(communityDate(run.starts_at,run.timezone))}</span><span>${Number(run.participants)} participants</span></div><button type="button" class="${next?'plan-text-button':'plan-primary'}" data-shared-run="${esc(run.id)}">${run.joined?'Open study →':next?'Preview study →':'Explore & join →'}</button></article>`;
-   surface.innerHTML=`<div class="app-study-grid">${result.current?card(result.current):'<div class="app-study-card"><p class="plan-kicker">READING TOGETHER</p><h3>A new study is on its way.</h3></div>'}${result.next?card(result.next,true):'<div class="app-study-card is-next"><p class="plan-kicker">UP NEXT</p><p>The next study will appear here when it is scheduled.</p></div>'}</div>${result.joined.length?`<details class="app-study-history"><summary>Your other shared studies</summary>${result.joined.map(run=>`<button type="button" data-shared-run="${esc(run.id)}">${esc(run.content.title)} <span class="muted">${esc(communityState(run))} →</span></button>`).join('')}</details>`:''}${result.admin?'<a class="app-study-manage" href="/admin/">Manage studies ↗</a>':''}`;
+   const run=result.current;
+   surface.innerHTML=`${run?`<button type="button" class="app-study-card app-study-current" data-shared-run="${esc(run.id)}"><span class="app-study-summary"><span class="plan-kicker">READING TOGETHER</span><span class="app-study-title">${esc(run.content.title)}</span><span class="plan-metadata">${Number(run.session_count)} days · ${Number(run.participants)} ${Number(run.participants)===1?'participant':'participants'}</span></span><span class="app-study-arrow" aria-hidden="true">→</span></button>`:'<p class="muted">A new shared study is on its way.</p>'}${result.upcoming.length?'<button type="button" class="plan-text-button app-study-upcoming" data-shared-upcoming>Upcoming studies →</button>':''}${result.joined.length?`<details class="app-study-history"><summary>Your other shared studies</summary>${result.joined.map(run=>`<button type="button" data-shared-run="${esc(run.id)}">${esc(run.content.title)} <span class="muted">${esc(communityState(run))} →</span></button>`).join('')}</details>`:''}${result.admin?'<a class="app-study-manage" href="/admin/">Manage studies ↗</a>':''}`;
+   const upcomingButton=surface.querySelector('[data-shared-upcoming]');
+   if(upcomingButton)upcomingButton.onclick=()=>{view={type:'upcoming'};onShow();};
    surface.querySelectorAll('[data-shared-run]').forEach(el=>el.onclick=()=>{view={type:'overview',run:el.dataset.sharedRun};onShow();});
    win.clearTimeout(homeTimer);homeTimer=win.setTimeout(()=>{if(valid()&&!surface.closest('[hidden]'))void mountHome(surface);},60000);
   }catch(error){if(valid()){surface.innerHTML=`<p role="status">${esc(error.message)}</p><button type="button" class="plan-secondary">Retry study</button>`;surface.querySelector('button').onclick=()=>mountHome(surface);}}

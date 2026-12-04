@@ -155,3 +155,13 @@
  .plans-home .plan-card-open{padding-top:12px;font-size:13px}.plans-home .plan-metadata{font-size:10px;gap:4px 10px}
  .plans-home .plan-sync-notice{margin:18px 0 0}
 }
+
+/* Keep the shared study an invitation; its details live in the study itself. */
+.plans-shell .app-study-current{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;padding:18px 20px;text-align:start;color:var(--ink)}
+.app-study-summary{display:flex;flex-direction:column;gap:6px;min-width:0}
+.app-study-current .plan-kicker{margin:0;font-size:9px}
+.app-study-title{font:400 24px/1.25 var(--serif);letter-spacing:-.3px;overflow-wrap:anywhere}
+.app-study-current .plan-metadata{margin:0;font-size:11px}
+.app-study-arrow{color:var(--accent);font-size:22px;flex-shrink:0}
+.plans-shell .app-study-upcoming{display:block;margin-top:8px;padding-block:10px;font-size:13px}
+@media(max-width:760px){.plans-shell .app-study-current{padding:16px 18px;gap:14px}.app-study-title{font-size:22px}}
