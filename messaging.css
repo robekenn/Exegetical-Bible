@@ -233,3 +233,22 @@
 }
 
 .message-community-nav[hidden]{display:none}
+
+/* Size the desktop content from the dialog's remaining space, not the viewport. */
+@media(min-width:761px){
+ #modal:has(.message-workspace){height:min(56rem,90dvh);max-height:90dvh}
+ #modal:has(.message-workspace) #modalBody{display:flex;flex-direction:column;min-height:0}
+ .message-community-shell{height:auto;flex:1;overflow:hidden}
+ .message-community-shell>.message-workspace{grid-template-rows:minmax(0,1fr);overflow:hidden}
+ .message-inbox,.message-pane{overflow:hidden}
+ .message-inbox>header,.message-inbox-actions,#inboxStatus,.message-pane-header{flex-shrink:0}
+ .message-list{grid-auto-rows:max-content;flex:1 1 0;overflow-y:auto}
+ .message-inbox-row{height:auto;min-height:max-content}
+ .study-message-form{max-height:50%;min-height:0;overflow-y:auto}
+ .study-message-form textarea{display:block;height:4.5rem;min-height:3rem;max-height:10rem}
+ .study-composer-actions{flex-wrap:nowrap;align-items:stretch}
+ .study-composer-actions>div{flex:1 1 auto;min-width:0}
+ .study-composer-actions>div>button{flex:1;min-width:0}
+ .study-composer-actions>button.primary{align-self:stretch}
+ .message-workspace .message-back{display:inline-block}
+}
