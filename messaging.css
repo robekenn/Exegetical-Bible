@@ -155,3 +155,18 @@
  .study-picker-fields label small{display:none}
  .study-picker-heading{margin-bottom:.4rem}
 }
+
+/* One quiet attachment toolbar, with individual keyboard focus retained. */
+.message-workspace .study-composer-actions>div{
+ background:var(--soft);border-radius:9px;padding:3px;gap:2px;
+}
+.message-workspace .study-composer-actions>div>button:not(.primary){
+ border:0;background:transparent;border-radius:6px;padding:.45rem .6rem;
+}
+.message-workspace .study-composer-actions>div>button:not(.primary):hover,
+.message-workspace .study-composer-actions>div>button[aria-expanded=true]{
+ background:var(--paper);outline:none;
+}
+.message-workspace .study-composer-actions>div>button:not(.primary):focus-visible{
+ outline:2px solid var(--accent);outline-offset:-2px;
+}

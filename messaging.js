@@ -168,7 +168,8 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
     closePicker();picker.hidden=false;trigger.setAttribute('aria-expanded','true');
     drawPicker(picker,item=>{if(attach(item)){closePicker();trigger.focus();}},mode);
     $('closeAttachmentPicker').onclick=()=>{closePicker();trigger.focus();};
-    $(mode==='passage'?'attachBook':'attachNote').focus();
+    // Keep focus on the trigger; focusing a select opens native pickers on phones.
+    trigger.focus({preventScroll:true});
    }
    $('openAttachmentPicker').onclick=()=>openPicker('passage');
    $('openNotePicker').disabled=!canSend;
