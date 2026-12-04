@@ -123,7 +123,6 @@
 .app-study-card h3{font-size:29px}.app-study-card>p:not(.plan-kicker){color:var(--muted);font-size:14px;margin:0 0 16px}
 .app-study-card .plan-kicker{color:var(--accent)}.app-study-card .plan-metadata{margin:12px 0 18px}
 .app-study-card.is-next{background:var(--paper)}.app-study-card.is-next h3{font-size:24px}
-.app-study-manage{display:inline-block;margin-top:14px;font-size:12px;color:var(--accent)}
 .app-study-history{margin-top:16px;font-size:13px}.app-study-history summary{cursor:pointer;padding:12px 0;color:var(--muted)}
 .app-study-history button{display:flex;justify-content:space-between;gap:16px;text-align:start;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}
 .plans-home .plan-catalog-heading{margin:0 0 18px}.plans-home .plan-catalog-heading h2{font-size:26px}
