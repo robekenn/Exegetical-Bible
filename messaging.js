@@ -5,7 +5,7 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
  const drafts=new Map();
  let generation=0;
  const rpc=(name,args)=>run(db().rpc(name,args));
- const label=ref=>`${state.books.find(book=>book.id===ref.book)?.name||ref.book} ${ref.chapter}:${ref.verse}${ref.endVerse>ref.verse?'–'+ref.endVerse:''} · ${ref.translation}`;
+ const label=ref=>`${state.books.find(book=>book.id===ref.book)?.name||ref.book} ${ref.chapter}:${ref.verse}${ref.endVerse>ref.verse?'–'+ref.endVerse:''} · ${state.translations?.find(t=>t.id===ref.translation)?.shortName||state.translations?.find(t=>t.id===ref.translation)?.name||ref.translation}`;
  const title=(target,names)=>target.title||names(target.person);
 
  function reset(){generation++;drafts.clear();}
@@ -134,7 +134,7 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
    <form id="studyMessageForm" class="study-message-form">
     <label class="sr-only" for="studyMessageBody">Message ${esc(chatTitle)}</label><textarea id="studyMessageBody" rows="2" maxlength="4000" placeholder="Write a message…" ${canSend?'':'disabled'}>${esc(draft.text)}</textarea>
     <div id="studyMessageAttachments" class="study-message-attachments"></div>
-    <div class="study-composer-actions"><div><button type="button" id="attachSelection" ${canSend?'':'disabled'}>Add selection</button><button type="button" id="openAttachmentPicker" aria-expanded="false" aria-controls="studyAttachmentPicker" ${canSend?'':'disabled'}>Add passage or note</button></div><button class="primary" type="submit" ${canSend?'':'disabled'}>Send ↑</button></div>
+    <div class="study-composer-actions"><div><button type="button" id="attachSelection" ${canSend?'':'disabled'}>Attach current passage</button><button type="button" id="openAttachmentPicker" aria-expanded="false" aria-controls="studyAttachmentPicker" ${canSend?'':'disabled'}>Choose passage</button><button type="button" id="openNotePicker" aria-expanded="false" aria-controls="studyAttachmentPicker">Choose notebook note</button></div><button class="primary" type="submit" ${canSend?'':'disabled'}>Send ↑</button></div>
     <div id="studyAttachmentPicker" class="study-attachment-picker" hidden></div>
     <p id="studyMessageStatus" role="status" class="muted">${canSend?'':'Only accepted friends can send new direct messages.'}</p>
    </form>`;
@@ -154,16 +154,25 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
     });
    }
    function attach(item){
-    try{addAttachment(draft,item);drawAttachments();status.textContent='Attachment ready to send.';}
+    try{addAttachment(draft,item);drawAttachments();status.textContent='Attachment ready to send. Review it above, then press Send.';return true;}
     catch(error){status.textContent=error.message;}
    }
    $('attachSelection').onclick=()=>attach({kind:'passage',reference:currentPassage()});
-   $('openAttachmentPicker').onclick=()=>{
-    const picker=$('studyAttachmentPicker');
-    picker.hidden=!picker.hidden;
-    $('openAttachmentPicker').setAttribute('aria-expanded',String(!picker.hidden));
-    if(!picker.hidden)drawPicker(picker,attach);
-   };
+   function closePicker(){
+    $('studyAttachmentPicker').hidden=true;
+    for(const id of ['openAttachmentPicker','openNotePicker'])$(id).setAttribute('aria-expanded','false');
+   }
+   function openPicker(mode){
+    const picker=$('studyAttachmentPicker'),trigger=$(mode==='passage'?'openAttachmentPicker':'openNotePicker');
+    if(trigger.getAttribute('aria-expanded')==='true'){closePicker();return;}
+    closePicker();picker.hidden=false;trigger.setAttribute('aria-expanded','true');
+    drawPicker(picker,item=>{if(attach(item)){closePicker();trigger.focus();}},mode);
+    $('closeAttachmentPicker').onclick=()=>{closePicker();trigger.focus();};
+    $(mode==='passage'?'attachBook':'attachNote').focus();
+   }
+   $('openAttachmentPicker').onclick=()=>openPicker('passage');
+   $('openNotePicker').disabled=!canSend;
+   $('openNotePicker').onclick=()=>openPicker('note');
    drawAttachments();
 
    if(target.group_id){
@@ -274,14 +283,16 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
   },15000);
  }
 
- function drawPicker(picker,attach){
+ function drawPicker(picker,attach,mode){
   const notes=Object.entries(state.notes).filter(([,note])=>note.text?.trim()).sort(([,a],[,b])=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  picker.innerHTML=`<div class="study-picker-fields"><label>Book<select id="attachBook">${state.books.map(book=>`<option value="${esc(book.id)}" ${book.id===state.book?'selected':''}>${esc(book.name)}</option>`).join('')}</select></label><label>Chapter<input type="number" id="attachChapter" min="1" max="999" value="${state.chapter}"></label><label>From verse<input type="number" id="attachStart" min="1" max="999" value="${state.verse}"></label><label>To verse <small>(optional)</small><input type="number" id="attachEnd" min="1" max="999"></label><button type="button" id="addCustomPassage">Add passage</button></div>
-   <div class="study-picker-note"><label>Notebook note<select id="attachNote"><option value="">Choose a note</option>${notes.map(([id,note])=>`<option value="${esc(id)}">${esc(label({...note,translation:state.translation}))} · ${esc(note.text.trim().slice(0,75))}</option>`).join('')}</select></label><button type="button" id="addNotebookAttachment" ${notes.length?'':'disabled'}>Attach note copy</button></div><p class="muted">The people in this conversation can read any note you send.</p>`;
+  picker.innerHTML=`<div class="study-picker-heading"><h4>${mode==='passage'?'Attach a Bible passage':'Share a notebook note'}</h4><button type="button" id="closeAttachmentPicker">Close</button></div><p class="muted">${mode==='passage'?'Choose the verses, then attach them to your message.':'Choose a saved note to share a copy. Your original stays in your notebook.'}</p><section ${mode==='passage'?'':'hidden'}><div class="study-picker-fields"><label>Book<select id="attachBook">${state.books.map(book=>`<option value="${esc(book.id)}" ${book.id===state.book?'selected':''}>${esc(book.name)}</option>`).join('')}</select></label><label>Chapter<input type="number" id="attachChapter" min="1" max="999" value="${state.chapter}"></label><label>First verse<input type="number" id="attachStart" min="1" max="999" value="${state.verse}"></label><label>Last verse <small>(optional)</small><input type="number" id="attachEnd" min="1" max="999"></label><button type="button" id="addCustomPassage" class="primary">Attach passage</button></div></section>
+   <section ${mode==='note'?'':'hidden'}><div class="study-picker-note"><label>Notebook note<select id="attachNote"><option value="">Choose a note</option>${notes.map(([id,note])=>`<option value="${esc(id)}">${esc(label({...note,translation:state.translation}))} · ${esc(note.text.trim().slice(0,75))}</option>`).join('')}</select></label><button type="button" id="addNotebookAttachment" ${notes.length?'':'disabled'}>Attach note</button></div>${notes.length?'':'<p class="muted">No saved notes yet. Write a note in Study → Notes, then return here to share it.</p>'}<p class="muted">Everyone in this conversation can read the note you attach.</p></section>`;
   $('addCustomPassage').onclick=()=>{
    const end=$('attachEnd').value;
    attach({kind:'passage',reference:{book:$('attachBook').value,chapter:Number($('attachChapter').value),verse:Number($('attachStart').value),...(end?{endVerse:Number(end)}:{}),translation:state.translation}});
   };
+  $('addNotebookAttachment').disabled=true;
+  $('attachNote').onchange=()=>{$('addNotebookAttachment').disabled=!$('attachNote').value;};
   $('addNotebookAttachment').onclick=()=>{
    const note=notes.find(([id])=>id===$('attachNote').value)?.[1];
    if(!note)return;

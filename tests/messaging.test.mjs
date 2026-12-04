@@ -52,9 +52,16 @@ test('message inbox preserves direct messages and sends mixed attachments to gro
   await submit(get('newGroupForm'));
   assert.match(get('studyChatPane').textContent,/Evening study/);
   get('attachSelection').click();
-  get('openAttachmentPicker').click();
+  get('openNotePicker').click();
+  assert.equal(get('openNotePicker').getAttribute('aria-expanded'),'true');
+  assert.equal(get('studyAttachmentPicker').querySelector('section').hidden,true);
+  assert.equal(get('addNotebookAttachment').disabled,true);
   get('attachNote').value='key';
+  get('attachNote').dispatchEvent(new dom.window.Event('change'));
   get('addNotebookAttachment').click();
+  assert.equal(get('studyAttachmentPicker').hidden,true);
+  get('openAttachmentPicker').click();
+  assert.equal(get('studyAttachmentPicker').querySelector('section').hidden,false);
   get('attachBook').value='ROM';
   get('attachChapter').value='8';
   get('attachStart').value='1';
