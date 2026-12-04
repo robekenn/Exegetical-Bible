@@ -125,12 +125,17 @@
 .app-study-card.is-next{background:var(--paper)}.app-study-card.is-next h3{font-size:24px}
 .app-study-history{margin-top:16px;font-size:13px}.app-study-history summary{cursor:pointer;padding:12px 0;color:var(--muted)}
 .app-study-history button{display:flex;justify-content:space-between;gap:16px;text-align:start;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}
-.plans-home .plan-catalog-heading{margin:0 0 18px}.plans-home .plan-catalog-heading h2{font-size:26px}
-.plans-home .plan-filters,.plans-home .plan-kind-filters{display:flex;flex-wrap:nowrap;background:var(--soft);border:0;border-radius:10px;gap:0;padding:4px}
-.plans-home .plan-kind-filters{margin:0 0 20px;width:fit-content}
-.plans-home .plan-filters button,.plans-home .plan-kind-filters button{position:relative;flex:1;border:0;border-radius:7px;padding:8px 14px;min-height:44px;white-space:nowrap;font-size:12px;color:var(--muted);background:transparent}
-.plans-home .plan-filters button+button:before,.plans-home .plan-kind-filters button+button:before{content:'';position:absolute;left:0;top:20%;height:60%;width:1px;background:color-mix(in srgb,var(--accent) 25%,var(--line))}
-.plans-home .plan-filters button[aria-pressed=true],.plans-home .plan-kind-filters button[aria-pressed=true]{color:var(--accent);font-weight:600}
+/* Status is quiet navigation; plan type is a compact secondary control. */
+.plans-home .plan-catalog-heading{margin:0 0 10px;gap:12px}.plans-home .plan-catalog-heading h2{font-size:26px}
+.plans-home .plan-filters{display:flex;flex-wrap:nowrap;gap:0;padding:0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.plans-home .plan-filters button{flex:1;position:relative;border:0;border-radius:0;min-height:44px;padding:10px 14px;background:transparent;color:var(--muted);font-size:12px;white-space:nowrap}
+.plans-home .plan-filters button[aria-pressed=true]{color:var(--accent);font-weight:600}
+.plans-home .plan-filters button[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;left:14px;right:14px;height:2px;background:var(--accent);border-radius:2px}
+.plans-home .plan-kind-filters{display:flex;flex-wrap:nowrap;gap:0;width:fit-content;margin:0 0 18px;padding:0;background:color-mix(in srgb,var(--soft) 45%,var(--bg));border:0;border-radius:8px}
+.plans-home .plan-kind-filters button{flex:1;position:relative;min-height:44px;padding:8px 14px;border:0;border-radius:8px;color:var(--muted);background:transparent;font-size:12px;white-space:nowrap}
+.plans-home .plan-kind-filters button+button:before{content:'';position:absolute;left:0;top:28%;height:44%;width:1px;background:color-mix(in srgb,var(--accent) 18%,var(--line))}
+.plans-home .plan-kind-filters button[aria-pressed=true]{color:var(--accent);font-weight:600;background:color-mix(in srgb,var(--soft) 60%,transparent)}
+.plans-home .plan-filters button:hover,.plans-home .plan-kind-filters button:hover{color:var(--accent)}
 .plans-home .plan-continue{margin:0 0 28px;padding:20px;gap:18px}.plans-home .plan-continue h2{font-size:26px}
 @media(max-width:760px){
  .plans-home{padding:24px 18px calc(110px + env(safe-area-inset-bottom,0px))}
@@ -141,8 +146,8 @@
  .app-study-card{padding:20px}.app-study-card h3{font-size:27px;margin-bottom:8px}
  .app-study-card.is-next{padding:16px 20px}.app-study-card.is-next h3{font-size:22px}.app-study-card.is-next .plan-metadata{margin:6px 0}.app-study-card.is-next>button{padding-block:0}
  .app-study-section{padding-bottom:22px;margin-bottom:24px}
- .plans-home .plan-catalog-heading{gap:12px}.plans-home .plan-catalog-heading h2{font-size:24px}
- .plans-home .plan-kind-filters{width:100%}.plans-home .plan-kind-filters button,.plans-home .plan-filters button{padding-inline:6px;font-size:11px;white-space:normal}
+ .plans-home .plan-catalog-heading{gap:8px}.plans-home .plan-catalog-heading h2{font-size:24px}
+ .plans-home .plan-kind-filters{width:100%;margin-bottom:16px}.plans-home .plan-kind-filters button,.plans-home .plan-filters button{padding-inline:6px;font-size:12px;white-space:normal}
  .plans-home .plan-catalog-grid{gap:14px}
  .plans-home .plan-card{display:grid;grid-template-columns:88px minmax(0,1fr)}
  .plans-home .plan-card-cover{min-height:0;padding:16px 10px;border:0;border-right:1px solid var(--line);justify-content:center;align-items:center;text-align:center}
