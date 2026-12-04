@@ -1,6 +1,6 @@
 import {verseLink} from './community-model.js';
 
-export function createMessaging({db,me,run,act,esc,modal,report,block,openFriends,openVerse,state,currentPassage,activityBadge=()=>''}){
+export function createMessaging({db,me,run,act,esc,modal,report,block,openFriends,openVerse,state,currentPassage,activityBadge=()=>'',navigation=()=>'',navigate=()=>{}}){
  const $=id=>document.getElementById(id);
  const drafts=new Map();
  let generation=0;
@@ -29,7 +29,7 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
   let selected=null,threadGeneration=0,rows=[],summaries=[],loading=false,olderAvailable=false,threadLimit=60,inboxSignature='';
   const roster=new Map();
   const initialTarget=person?{person}:null;
-  modal('Messages',`<div class="message-workspace" id="messageWorkspace">
+  modal('Messages',`<div class="message-community-shell"><div class="community-space message-community-nav">${navigation()}</div><div class="message-workspace" id="messageWorkspace">
    <aside class="message-inbox" aria-label="Conversations">
     <header><div><p class="eyebrow">STUDY TOGETHER</p><h3>Inbox</h3><p class="message-inbox-intro">Direct messages &amp; study groups</p></div></header>
     <div class="message-inbox-actions"><button type="button" id="newStudyGroup">New group</button><button type="button" id="messageFriends">Friends</button><button type="button" id="messageInvite">Invite friend</button></div>
@@ -37,8 +37,11 @@ export function createMessaging({db,me,run,act,esc,modal,report,block,openFriend
     <div class="message-list" id="studyChatList" aria-label="Direct and group conversations"></div>
    </aside>
    <section class="message-pane" id="studyChatPane" aria-label="Active conversation"><div class="message-welcome"><h3>Make space for a conversation</h3><p>Choose a friend or start a group to share passages and notebook notes.</p></div></section>
-  </div>`);
+  </div></div>`);
   const root=$('messageWorkspace');
+  root.parentElement.querySelectorAll('[data-community]').forEach(button=>button.onclick=()=>{
+   if(button.dataset.community!=='messages')navigate(button.dataset.community);
+  });
   const active=()=>generation===screen&&root.isConnected&&$('modal').open&&me()?.id===owner;
   const current=id=>active()&&id===threadGeneration;
   const key=target=>target.group_id||target.person;

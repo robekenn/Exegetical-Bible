@@ -221,3 +221,14 @@
  .message-inbox-actions #messageFriends::before{display:none}
 }
 @media(max-width:760px){.message-inbox{padding:1rem;gap:.9rem}}
+
+/* Keep community navigation visible above both inbox and conversation. */
+.message-community-shell{display:flex;flex-direction:column;height:min(46rem,76dvh);min-height:0}
+.message-community-shell>.message-workspace{height:auto;flex:1;min-height:0}
+.message-community-nav{width:100%;max-width:none;margin:0;padding:.8rem 1rem;flex:none;background:var(--paper);border-bottom:1px solid var(--line)}
+.message-community-nav.community-space .community-nav{max-width:620px;margin:0 auto}
+@media(max-width:760px){
+ .message-community-shell{height:100%;min-height:0}
+ .message-community-nav{padding:.65rem .8rem}
+ .message-community-nav.community-space .community-nav{margin:0}
+}
