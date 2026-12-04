@@ -702,7 +702,7 @@ function renderNotes(quote){
  </section>
  <div class="button-row note-passage-actions"><button id="highlightVerse">${allHighlighted?'Remove highlight':range?'Highlight verses':'Highlight verse'}</button><button id="copyVerse">Copy ${range?'passage':'verse'}</button><button id="sendVerseToFriend">Send to friend</button></div>
  <details class="note-more"><summary>More note options</summary><button id="deleteNote" class="danger">Delete this note</button><p class="muted">Export a backup from My notebook.</p></details>
- <p class="muted note-privacy">${account?.isUser()?'Private to your account. Notes and highlights sync across devices.':'Guest notes stay in this browser. Sign in to save them to an account.'}</p>`;
+ ${account?.isUser()?'':'<p class="muted note-privacy">Guest notes stay in this browser. Sign in to save them to an account.</p>'}`;
  const editor=$('noteText');
  const canEdit=()=>!account||account.canEdit();
  editor.disabled=!canEdit();
