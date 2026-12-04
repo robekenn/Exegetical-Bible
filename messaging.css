@@ -93,8 +93,6 @@
 /* Keep attachment choices compact and distinct from the message itself. */
 .study-composer-actions{align-items:flex-end;flex-wrap:wrap}
 .study-composer-actions>div{gap:.45rem;flex:1 1 16rem}
-.study-composer-actions button{border:1px solid var(--accent);background:var(--soft);padding:.6rem .8rem}
-.study-composer-actions button[aria-expanded=true]{outline:2px solid var(--accent);outline-offset:2px}
 .study-composer-actions>button.primary{flex:none}
 .study-picker-heading{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-bottom:.5rem}
 .study-picker-heading h4{font:1.15rem var(--serif);margin:0}
@@ -105,8 +103,6 @@
 .study-picker-fields button{grid-column:1/-1;min-height:44px}
 .study-picker-note{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem}
 .study-picker-note select{width:100%}
-.study-message .small-action{border:1px solid var(--line);background:var(--paper);padding:.35rem .7rem;margin-top:.5rem}
-.message-pane-header .chat-options summary{border:1px solid var(--line);background:var(--panel);border-radius:7px}
 .study-attachment-picker section[hidden]{display:none}
 @media(max-width:760px){
  .study-composer-actions>div{display:grid;grid-template-columns:1fr 1fr;flex-basis:100%}
