@@ -40,6 +40,6 @@ export async function featuredStudies(request){
  const [current,next,joined]=await Promise.all(['current','upcoming','joined'].map(collect));
  const published=r=>r.community_state==='published';
  const active=current.rows.filter(r=>published(r)&&Date.parse(r.starts_at)<=current.now&&Date.parse(r.ends_at)>current.now).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)||a.id.localeCompare(b.id))[0];
- const upcoming=next.rows.filter(r=>published(r)&&Date.parse(r.starts_at)>next.now).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id))[0];
- return {current:active,next:upcoming,admin:current.admin,joined:joined.rows.filter(r=>r.id!==active?.id&&r.id!==upcoming?.id)};
+ const upcoming=next.rows.filter(r=>published(r)&&Date.parse(r.starts_at)>next.now).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
+ return {current:active,next:upcoming[0],upcoming,admin:current.admin,joined:joined.rows.filter(r=>r.id!==active?.id&&!upcoming.some(next=>next.id===r.id))};
 }
