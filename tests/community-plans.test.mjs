@@ -35,6 +35,7 @@ function harness(){
  const rpc=async(name,{p_action:a,p_data:d})=>{
   calls.push([a,d]);
   if(a==='catalog')return {data:{rows:d.filter==='upcoming'?upcoming:[{...run,content,session_count:1,participants:1,joined}],now:'2026-12-01T12:00:00Z'}};
+  if(a==='group_create')return {data:{id:'run'}};
   if(a==='overview')return {data:{run,content,joined,moderator:false,now:'2026-12-01T12:00:00Z',sessions:[{number:1,title:'First day',release_at:run.starts_at,completed:progress?.completed}]}};
   if(a==='join'){joined=true;return {data:{ok:true}};}
   if(a==='day')return {data:{session,progress,archived:false,moderator:false}};
@@ -147,4 +148,23 @@ test('home keeps the current study compact and only links upcoming studies when 
   await h.click('overview');assert.equal(h.calls.filter(([action])=>action==='overview').at(-1)[1].run_id,'soon');
   h.setUpcoming([]);await h.controller.mountHome(h.root);assert.equal(h.root.querySelector('[data-shared-upcoming]'),null);
  }finally{h.dom.window.close();}
+});
+
+test('invited group creation uses a stable request and opens independent group controls',async()=>{
+ const h=harness();try{
+  h.controller.startGroup({versionId:'mark-v1',title:'Mark'});await tick();
+  const form=h.root.querySelector('#planGroupForm');assert.ok(form);assert.equal(h.root.querySelector('#planGroupSchedule').hidden,true);
+  h.root.querySelector('#planGroupPace').value='calendar';h.root.querySelector('#planGroupPace').dispatchEvent(new h.w.Event('change'));
+  assert.equal(h.root.querySelector('#planGroupSchedule').hidden,false);
+  h.root.querySelector('#planGroupPace').value='flexible';
+  await form.onsubmit({preventDefault(){},currentTarget:form});
+  const create=h.calls.find(([action])=>action==='group_create');assert.equal(create[1].version_id,'mark-v1');assert.equal(create[1].flexible,true);assert.match(create[1].id,/^[a-f0-9-]{36}$/);
+ }finally{h.dom.window.close();}
+});
+
+test('invitation landing explains the audience and signed-out users sign in before joining',async()=>{
+ const dom=new JSDOM('<main id="surface"></main>',{url:'https://example.test'}),w=dom.window,root=w.document.getElementById('surface');let signedIn=false,joined=0;
+ const token='a'.repeat(64),client={rpc:async(name,args)=>{if(name==='plan_invitation'){assert.equal(args.p_token,token);return {data:{title:'Invited Mark',leader:'Human leader',days:16,flexible:true}};}joined++;return {data:{}};}};
+ const controller=createCommunityPlans({account:{getUser:()=>null,getClient:()=>client,signIn(){signedIn=true;}},esc,toast(){},openPassage:async()=>true,onRead(){},onShow:()=>controller.mount(root),onBack(){},doc:w.document,win:w,storage:w.localStorage,canUse:()=>false});
+ try{controller.invitation(token);await tick();assert.match(root.textContent,/Every session is available from the start/);assert.match(root.textContent,/visible only to this invited group/);assert.equal(root.querySelector('[data-community-action="invite-join"]'),null);root.querySelector('[data-community-action="invite-signin"]').click();assert.equal(signedIn,true);assert.equal(joined,0);}finally{w.close();}
 });
