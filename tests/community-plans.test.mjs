@@ -35,7 +35,7 @@ function harness(){
  const rpc=async(name,{p_action:a,p_data:d})=>{
   calls.push([a,d]);
   if(a==='catalog')return {data:{rows:d.filter==='upcoming'?upcoming:[{...run,content,session_count:1,participants:1,joined}],now:'2026-12-01T12:00:00Z'}};
-  if(a==='group_create')return {data:{id:'run'}};
+  if(a==='group_create'||a==='creator_official')return {data:{id:'run'}};
   if(a==='overview')return {data:{run,content,joined,moderator:false,now:'2026-12-01T12:00:00Z',sessions:[{number:1,title:'First day',release_at:run.starts_at,completed:progress?.completed}]}};
   if(a==='join'){joined=true;return {data:{ok:true}};}
   if(a==='day')return {data:{session,progress,archived:false,moderator:false}};
@@ -47,7 +47,7 @@ function harness(){
  const account={getUser:()=>user,getClient:()=>client};let reading=false;
  const controller=createCommunityPlans({account,esc,toast:()=>{},openPassage:async()=>true,onRead:()=>{reading=true;},onShow:()=>controller.mount(root),onBack:()=>{},doc:w.document,win:w,storage:w.localStorage});
  const click=async action=>{root.querySelector(`[data-community-action="${action}"]`).click();await tick();};
- return {dom,w,root,calls,controller,click,setUpcoming(rows){upcoming=rows;},get progress(){return progress;},externalReflection(){progress={reflection:'Another device’s reflection',revision:1,completed:false};},get reading(){return reading;},setUser(next){user=next;w.document.dispatchEvent(new w.Event('study-auth-changed'));},lose(){lost=true;}};
+ return {dom,w,root,calls,controller,click,setFlow(flow){session.flow=flow;},setUpcoming(rows){upcoming=rows;},get progress(){return progress;},externalReflection(){progress={reflection:'Another device’s reflection',revision:1,completed:false};},get reading(){return reading;},setUser(next){user=next;w.document.dispatchEvent(new w.Event('study-auth-changed'));},lose(){lost=true;}};
 }
 test('community day flow keeps private writing separate and retains a stable share ID after failure',async()=>{
  const h=harness();try{
@@ -167,4 +167,19 @@ test('invitation landing explains the audience and signed-out users sign in befo
  const token='a'.repeat(64),client={rpc:async(name,args)=>{if(name==='plan_invitation'){assert.equal(args.p_token,token);return {data:{title:'Invited Mark',leader:'Human leader',days:16,flexible:true}};}joined++;return {data:{}};}};
  const controller=createCommunityPlans({account:{getUser:()=>null,getClient:()=>client,signIn(){signedIn=true;}},esc,toast(){},openPassage:async()=>true,onRead(){},onShow:()=>controller.mount(root),onBack(){},doc:w.document,win:w,storage:w.localStorage,canUse:()=>false});
  try{controller.invitation(token);await tick();assert.match(root.textContent,/Every session is available from the start/);assert.match(root.textContent,/visible only to this invited group/);assert.equal(root.querySelector('[data-community-action="invite-join"]'),null);root.querySelector('[data-community-action="invite-signin"]').click();assert.equal(signedIn,true);assert.equal(joined,0);}finally{w.close();}
+});
+
+test('custom group steps honor authored order, repeated text and discussion prompts',async()=>{
+ const h=harness();try{
+  h.setFlow([{id:'opening',type:'devotional',label:'Opening',content:'Opening fixture.'},{id:'practice',type:'devotional',label:'Practice',content:'Practice fixture.'},{id:'reflection',type:'reflection',label:'Write privately'},{id:'discuss',type:'public-reflection',label:'Discuss',content:'<img src=x> Fixture prompt.',optional:true}]);
+  h.controller.startGroup({versionId:'custom-v1',title:'Custom fixture'});await tick();h.root.querySelector('form').dispatchEvent(new h.w.Event('submit',{cancelable:true}));await tick();await h.click('join');await h.click('day');
+  assert.match(h.root.textContent,/Opening fixture/);assert.doesNotMatch(h.root.textContent,/Practice fixture/);await h.click('next-step');assert.match(h.root.textContent,/Practice fixture/);await h.click('next-step');assert.ok(h.root.querySelector('#communityPrivate'));await h.click('next-step');assert.match(h.root.textContent,/<img src=x> Fixture prompt/);assert.equal(h.root.querySelector('img'),null);await h.click('next-step');assert.equal(h.progress.completed,true);
+ }finally{h.dom.window.close();}
+});
+test('official creator scheduling uses the public action and a fixed calendar pace',async()=>{
+ const h=harness();try{h.controller.startOfficial({versionId:'custom-v1',title:'Fixture official study'});await tick();assert.equal(h.root.querySelector('#planGroupPace').value,'calendar');assert.equal(h.root.querySelector('#planGroupSchedule').hidden,false);assert.equal(h.root.querySelectorAll('#planGroupPace option').length,1);h.root.querySelector('#planGroupStart').value='2030-01-02T09:00';h.root.querySelector('form').dispatchEvent(new h.w.Event('submit',{cancelable:true}));await tick();assert.equal(h.calls.find(([a])=>a==='creator_official')[1].flexible,false);}finally{h.dom.window.close();}
+});
+
+test('reading-only custom sessions finish when returning from their final passage',async()=>{
+ const h=harness();try{h.setFlow([{id:'reading',type:'passage',label:'Read',passageIndex:0}]);h.controller.startGroup({versionId:'custom-v1',title:'Fixture reading'});await tick();h.root.querySelector('form').dispatchEvent(new h.w.Event('submit',{cancelable:true}));await tick();await h.click('join');await h.click('day');assert.equal(h.reading,true);await h.controller.resume();await tick();assert.equal(h.progress.completed,true);assert.match(h.root.textContent,/shared calendar/);}finally{h.dom.window.close();}
 });
