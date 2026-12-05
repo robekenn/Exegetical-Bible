@@ -96,7 +96,7 @@ export function createCommunity({activityEnabled=false,account,state,esc,modal,t
     <input id="profileInterests" class="full-input" maxlength="200" value="${esc(profile?.interests||'')}">
    </section>`;
   $('communityContent').innerHTML=`
-   <form id="profileForm">
+   <form id="profileForm">${existing&&!onboarding?'<button type="button" id="previewMemberProfile">View profile →</button>':''}
     <p class="muted">${onboarding?'Choose how you’ll appear to friends. Your email stays private.':'Manage the name and details you share with friends.'}</p>
     <section class="community-card">
      <h3>Your name</h3>
@@ -116,6 +116,7 @@ export function createCommunity({activityEnabled=false,account,state,esc,modal,t
     <div id="profileStatus" class="auth-feedback" role="status" tabindex="-1"></div>
     <div class="profile-save"><button id="saveProfile" class="primary">${existing?'Save profile':'Create profile'}</button></div>
    </form>`;
+  if($('previewMemberProfile'))$('previewMemberProfile').onclick=()=>viewFriend(me().id);
   bindUsernameField($('username'));
   const form=$('profileForm'),save=$('saveProfile'),photo=$('profilePhoto'),remove=$('removePhoto'),google=$('useGooglePhoto');
   const status=$('photoStatus'),profileStatus=$('profileStatus'),owner=me().id;
@@ -205,7 +206,37 @@ export function createCommunity({activityEnabled=false,account,state,esc,modal,t
  }catch(error){if(active())root.textContent=error.message;}finally{if(active()){button.disabled=false;button.textContent='Find friend';}}};}
 
  function bindRows(){document.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>chat(b.dataset.chat));document.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>viewFriend(b.dataset.profile));document.querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{try{await act('accept',{p_id:b.dataset.accept});open('friends');}catch(e){fail(e);}});document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{try{if(!confirm('Remove this friendship or pending request? Existing messages remain unless retracted or the account is deleted.'))return;await act('remove',{p_id:b.dataset.remove});open('friends');}catch(e){fail(e);}});}
- async function viewFriend(id){try{const p=await run(db().from('profiles').select('*').eq('id',id).single());modal(p.display_name,`<div class="profile-intro">${avatar(p)}<div><h3>${esc(p.display_name)}</h3><p class="muted">@${esc(p.username)}</p>${activityBadge(id)}</div></div><p class="profile-bio">${esc(p.bio||'No bio added.')}</p>${p.location?'<p>General location: '+esc(p.location)+'</p>':''}${p.interests?'<p>Study interests: '+esc(p.interests)+'</p>':''}<div class="button-row"><button id="messageProfile">Message</button><button id="blockProfile">Block</button><button id="reportProfile">Report profile</button><button id="backFriends">Back to friends</button></div>`);$('messageProfile').onclick=()=>chat(id);$('blockProfile').onclick=()=>block(id);$('reportProfile').onclick=()=>report('abuse',id);$('backFriends').onclick=()=>open('friends');void refreshFriendActivity();}catch(e){fail(e);}}
+ async function viewFriend(id){
+  const request=++page,owner=me()?.id;view='member-profile';
+  const current=()=>page===request&&me()?.id===owner&&$('modal').open;
+  modal('Profile','<p class="loading" role="status">Opening profile…</p>');
+  try{
+   const p=await run(db().from('profiles').select('*').eq('id',id).single());if(!current())return;
+   const own=id===owner;
+   modal(p.display_name,`<div class="member-profile"><header class="member-profile-header">${avatar(p)}<div><h3>${esc(p.display_name)}</h3><p class="muted">@${esc(p.username)}</p>${activityBadge(id)}</div></header>${p.bio?`<p class="profile-bio">${esc(p.bio)}</p>`:''}<div class="member-profile-details">${p.location?`<p>${esc(p.location)}</p>`:''}${p.interests?`<p><span class="muted">Study interests</span><br>${esc(p.interests)}</p>`:''}</div><div class="member-profile-actions">${own?'<button id="editMemberProfile">Edit profile</button>':'<button id="messageProfile">Message</button><button id="blockProfile">Block</button><button id="reportProfile">Report</button>'}<button id="backFriends">Friends</button></div><section class="member-profile-plans" aria-labelledby="profilePlansTitle"><h3 id="profilePlansTitle">Plans</h3><div class="member-plan-tabs" role="group" aria-label="Profile plans"><button type="button" data-profile-shelf="doing" aria-pressed="true">Doing</button><button type="button" data-profile-shelf="created" aria-pressed="false">Created</button></div><div id="profilePlanShelf" role="region" aria-label="Doing plans"><p role="status">Loading plans…</p></div></section></div>`);
+   if(own)$('editMemberProfile').onclick=()=>open('profile');
+   else{$('messageProfile').onclick=()=>chat(id);$('blockProfile').onclick=()=>block(id);$('reportProfile').onclick=()=>report('abuse',id);}
+   $('backFriends').onclick=()=>open('friends');void refreshFriendActivity();
+   let shelf='doing',data;
+   const draw=()=>{
+    if(!current())return;
+    const target=$('profilePlanShelf');target.setAttribute('aria-label',shelf==='doing'?'Doing plans':'Created plans');
+    target.innerHTML=data[shelf].map(plan=>`<article class="member-plan-card"><div><h4>${esc(plan.title)}</h4><p>${esc(plan.description||'')}</p><small>${Number(plan.session_count)} days</small></div>${own&&shelf==='doing'?`<label class="member-plan-visibility"><input type="checkbox" data-profile-run="${esc(plan.run_id)}" ${plan.visible?'checked':''}> Show on profile</label>`:''}</article>`).join('')||`<p class="community-empty">${shelf==='created'?'No published plans yet.':own?'No active plans yet.':'No shared plans in progress.'}</p>`;
+    target.querySelectorAll('[data-profile-run]').forEach(input=>input.onchange=async()=>{
+     const checked=input.checked;input.disabled=true;
+     try{
+      const row={user_id:owner,run_id:input.dataset.profileRun};
+      await run(checked?db().from('profile_plan_shares').insert(row):db().from('profile_plan_shares').delete().eq('user_id',owner).eq('run_id',row.run_id));
+      if(current())data.doing.find(plan=>plan.run_id===row.run_id).visible=checked;
+     }catch(error){if(current()){input.checked=!checked;toast(error.message);}}finally{if(input.isConnected)input.disabled=false;}
+    });
+   };
+   const loadShelf=async()=>{try{data=await run(db().rpc('profile_plan_shelf',{p_person:id}));if(current())draw();}catch(error){if(current()){$('profilePlanShelf').innerHTML=`<p role="status">${esc(error.message)}</p><button type="button" id="retryProfilePlans">Retry</button>`;$('retryProfilePlans').onclick=loadShelf;}}};
+   document.querySelectorAll('[data-profile-shelf]').forEach(button=>button.onclick=()=>{shelf=button.dataset.profileShelf;document.querySelectorAll('[data-profile-shelf]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));if(data)draw();});
+   await loadShelf();
+  }catch(error){if(current())$('modalBody').innerHTML=`<p role="status">${esc(error.message)}</p>`;}
+ }
+
  const messaging=createMessaging({db,me,run,act,esc,modal,report,block,openFriends:()=>open('friends'),navigation:()=>communityNavigation('messages'),navigate:tab=>open(tab),openVerse,state,currentPassage,activityBadge});
  function messagesPanel(person=null,attachment=null){
   view='messages';
