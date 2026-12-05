@@ -34,3 +34,19 @@ test('a deletion confirmation cannot submit after the authenticated session chan
   assert.match(document.getElementById('deletionStatus').textContent,/Account or confirmation changed/);
  }finally{global.fetch=original;dom.window.close();}
 });
+
+test('member profile switches one shelf between doing and created and lets owners control plan visibility',async()=>{
+ const dom=new JSDOM('<button id="communityButton"></button><dialog id="modal"></dialog><div id="modalBody"></div>',{url:'https://example.test/'});
+ Object.assign(globalThis,{document:dom.window.document,location:dom.window.location});
+ const person={id:'owner',username:'reader',display_name:'Reader',bio:'<Private-looking markup>',interests:'Gospels'},writes=[];
+ const client={from(table){return {select(){return this;},eq(){return this;},order(){return this;},maybeSingle:async()=>({data:person}),single:async()=>({data:person}),insert(row){writes.push(row);return Promise.resolve({data:[]});},then(resolve){return Promise.resolve({data:[]}).then(resolve);}};},rpc:async name=>({data:name==='profile_plan_shelf'?{doing:[{run_id:'run',title:'Mark',description:'Read Mark',session_count:16,visible:false}],created:[{title:'My published study',session_count:7}]}:[]})};
+ const c=createCommunity({account:{getUser:()=>({id:'owner'}),getClient:()=>client},state:{},esc:s=>String(s??'').replaceAll('<','&lt;').replaceAll('>','&gt;'),toast:()=>{},modal:(title,html)=>{document.getElementById('modal').open=true;document.getElementById('modalBody').innerHTML=html;}});
+ const tick=()=>new Promise(r=>setImmediate(r));
+ try{
+  await c.open('profile');document.getElementById('previewMemberProfile').click();await tick();
+  const shelf=document.getElementById('profilePlanShelf');assert.match(shelf.textContent,/Mark/);assert.equal(document.querySelector('private-looking'),null);
+  const sharing=shelf.querySelector('input');assert.equal(sharing.checked,false);sharing.checked=true;sharing.dispatchEvent(new dom.window.Event('change'));await tick();assert.deepEqual(writes,[{user_id:'owner',run_id:'run'}]);
+  document.querySelector('[data-profile-shelf="created"]').click();assert.equal(document.getElementById('profilePlanShelf'),shelf);assert.match(shelf.textContent,/My published study/);assert.equal(shelf.querySelector('input'),null);
+  document.querySelector('[data-profile-shelf="doing"]').click();assert.equal(shelf.querySelector('input').checked,true);
+ }finally{dom.window.close();}
+});
