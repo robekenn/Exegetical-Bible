@@ -88,3 +88,44 @@ Voluntary Leave requires a clear confirmation and deletes that participant's pro
 Apply `20261201230443_community_study_publishing_and_discussion.sql` before the frontend. `npm run db:migrate` also applies it. All new privileged orchestration lives in `plans_private`, checks `auth.uid()`, current-session validity, beta eligibility and role/membership on each call, and is reached through the invoker-only `public.community_plan` wrapper. Anonymous execute is revoked. Drafts, reports and audit tables have RLS and no direct client grants. Normal personal/group policies and immutable versions remain intact.
 
 `tests/community-plans.test.mjs` exercises the real participant/editor DOM flow, private/shared separation, retry IDs, draft restoration, account switching, conflict choices, validation and escaping. `tests/sql/community-plans.sql`, inside a controlled transaction after the migration, checks publication, enrollment, release locks, private isolation, direct RLS, blocks, moderator permissions, leaving/rejoining, disabled previews, anonymous denial, archive writes and both DST boundaries. Always roll back fixtures. Before public launch, Kenneth still chooses/reviews the actual study and launch date; publishing sends no unsolicited notifications.
+
+
+## Invited group studies (step 5)
+
+Study overviews offer Start on my own and Start with a group. Your groups lists
+runs the signed-in reader belongs to. Each invited run pins an approved version,
+has independent membership, reflections and discussion, and uses either a daily
+calendar in an IANA timezone or flexible access to every session from the start.
+
+`db/invited-plans.sql` extends the existing community engine rather than copying
+its private/shared reflection logic. Invited runs use its scheduled-run storage
+and have a private `plans_private.invited_runs` marker. The public catalog
+excludes these runs. All group read/write operations check membership before
+delegating to the established engine; joining by a run ID is prohibited. Direct
+response/progress access still uses the existing member-only RLS and release rules.
+
+A 256-bit invitation capability expires after 30 days and can be rotated or
+revoked. The anonymous invitation endpoint deliberately exposes only purpose,
+leader display name, pace, dates and duration to someone with the valid link;
+it returns neither rosters, private reflections nor discussion. Enrollment still
+requires current authenticated beta access. A pending invitation is stored on
+the device so sign-in and email confirmation can return to it. Invitations are
+never sent automatically; leaders copy the link into a message themselves.
+
+Leaders can remove participants, moderate discussions and transfer leadership
+to an enrolled member. Removed members cannot rejoin using a new link. Transfer
+changes the owner and roles atomically; the former leader can then leave. If
+account deletion removes the last leader, a trigger archives the run, preserving
+other participants’ private reflections and released readings.
+
+Provisioning reapplies the original community SQL before applying the invited-run
+adapter. The adapter snapshots that engine under a private base function name,
+revokes direct execution, and wraps it with invitation guards. Reapplying the
+adapter alone is idempotent. Apply this file only after the existing community
+migrations. No existing run is converted, enrolled, published or notified.
+
+`tests/sql/invited-plans.sql` exercises concurrent group/personal runs, public
+catalog exclusion, anonymous preview, unauthorized reads and joins, removed
+participants, link rotation/revocation, leadership transfer, leader deletion,
+and private reflection retention in a rolled-back transaction. The existing
+community SQL fixtures should pass unchanged after the adapter is installed.
