@@ -44,7 +44,7 @@ test('member profile switches one shelf between doing and created and lets owner
  const tick=()=>new Promise(r=>setImmediate(r));
  try{
   await c.open('profile');await tick();
-  assert.equal(document.getElementById('profileForm'),null);assert.ok(document.getElementById('editMemberProfile'));
+  assert.equal(document.getElementById('profileForm'),null);assert.ok(document.getElementById('editMemberProfile'));assert.ok(document.querySelector('.community-space > .community-nav'));
   document.getElementById('editMemberProfile').click();await tick();assert.ok(document.getElementById('profileForm'));
   document.getElementById('previewMemberProfile').click();await tick();
   const shelf=document.getElementById('profilePlanShelf');assert.match(shelf.textContent,/Mark/);assert.equal(document.querySelector('private-looking'),null);
