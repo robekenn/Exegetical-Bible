@@ -118,8 +118,8 @@ changes the owner and roles atomically; the former leader can then leave. If
 account deletion removes the last leader, a trigger archives the run, preserving
 other participants’ private reflections and released readings.
 
-Provisioning reapplies the original community SQL before applying the invited-run
-adapter. The adapter snapshots that engine under a private base function name,
+Provisioning reapplies the original community SQL and invited-run adapter in one
+transaction, so private groups are never exposed between function replacements. The adapter snapshots that engine under a private base function name,
 revokes direct execution, and wraps it with invitation guards. Reapplying the
 adapter alone is idempotent. Apply this file only after the existing community
 migrations. No existing run is converted, enrolled, published or notified.
