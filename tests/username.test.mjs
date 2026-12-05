@@ -57,13 +57,13 @@ test('first sign-in prompts for a profile and a later photo pick persists immedi
   assert.equal(dialog.open,false);
   assert.equal(saved.avatar,null);
 
-  await community.open('profile');
+  await community.open('edit-profile');
   Object.defineProperty($('profilePhoto'),'files',{value:[new window.File(['pixels'],'mobile.jpg',{type:'image/jpeg'})]});
   await $('profilePhoto').onchange();
   assert.equal($('photoStatus').textContent,'Profile photo saved.');
   assert.equal(updates[0].avatar,photo);
   assert.equal($('mobileAccountButton').querySelector('img').getAttribute('src'),photo);
-  await community.open('profile');
+  await community.open('edit-profile');
   assert.equal($('profileForm').querySelector('.profile-avatar').getAttribute('src'),photo);
  }finally{
   dom.window.close();

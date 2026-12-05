@@ -70,7 +70,7 @@ export function createCommunity({activityEnabled=false,account,state,esc,modal,t
  function communityNavigation(tab){const titles={profile:'My profile',friends:'Friends',messages:'Messages',privacy:'Privacy controls'};const paths={profile:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 22v-2a8 8 0 0 1 16 0v2',friends:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4v2',messages:'M3 4h18v13H9l-6 4V4Z',privacy:'M12 3 3 7v5c0 5 9 10 9 10s9-5 9-10V7l-9-4ZM9 12l2 2 4-4'};return `<nav class="community-nav" aria-label="Community pages">${Object.entries(titles).map(([key,title])=>`<button data-community="${key}" ${tab===key?'aria-current="page"':''} class="${tab===key?'active':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg><span>${key==='privacy'?'Privacy':key==='profile'?'Profile':title}</span></button>`).join('')}</nav>`;}
  function header(tab){view=tab;page++;const titles={profile:'My profile',friends:'Friends',messages:'Messages',privacy:'Privacy controls'};modal(titles[tab]||'Your community',`<div class="community-space">${communityNavigation(tab)}<div id="communityContent"><p class="loading">Opening your community space…</p></div></div>`);document.querySelectorAll('[data-community]').forEach(b=>b.onclick=()=>open(b.dataset.community));}
 
- async function open(tab='profile'){if(!me())return account.signIn();if(tab==='messages')return chat();header(tab);const id=page;try{await load();if(id!==page)return;if(tab==='profile')profileForm();else if(tab==='privacy')privacyPanel();else{friendsPanel();void refreshFriendActivity();}}catch(e){if(id===page)$('communityContent').innerHTML=`<p class="error">${esc(e.message)}<br>Close this window and try again.</p>`;}}
+ async function open(tab='profile'){if(!me())return account.signIn();if(tab==='messages')return chat();header(tab==='edit-profile'?'profile':tab);const id=page;try{await load();if(id!==page)return;if(tab==='profile'){if(profile)await viewFriend(me().id);else profileForm();}else if(tab==='edit-profile')profileForm();else if(tab==='privacy')privacyPanel();else{friendsPanel();void refreshFriendActivity();}}catch(e){if(id===page)$('communityContent').innerHTML=`<p class="error">${esc(e.message)}<br>Close this window and try again.</p>`;}}
  function profileForm({onboarding=false}={}){
   const existing=profile?.id===me()?.id;
   let pic=profile?.avatar||null;
@@ -96,7 +96,7 @@ export function createCommunity({activityEnabled=false,account,state,esc,modal,t
     <input id="profileInterests" class="full-input" maxlength="200" value="${esc(profile?.interests||'')}">
    </section>`;
   $('communityContent').innerHTML=`
-   <form id="profileForm">${existing&&!onboarding?'<button type="button" id="previewMemberProfile">View profile →</button>':''}
+   <form id="profileForm">${existing&&!onboarding?'<button type="button" id="previewMemberProfile">← Back to profile</button>':''}
     <p class="muted">${onboarding?'Choose how you’ll appear to friends. Your email stays private.':'Manage the name and details you share with friends.'}</p>
     <section class="community-card">
      <h3>Your name</h3>
@@ -183,6 +183,7 @@ export function createCommunity({activityEnabled=false,account,state,esc,modal,t
     if(!active())return;
     save.textContent='Save profile';
     if(onboarding){$('modal').close();toast('Your profile is ready.');}
+    else if(existing){toast('Profile saved.');await viewFriend(owner);}
     else feedback(profileStatus,'Profile saved.','success');
    }catch(error){
     if(active()){
@@ -211,17 +212,18 @@ export function createCommunity({activityEnabled=false,account,state,esc,modal,t
   const current=()=>page===request&&me()?.id===owner&&$('modal').open;
   modal('Profile','<p class="loading" role="status">Opening profile…</p>');
   try{
-   const p=await run(db().from('profiles').select('*').eq('id',id).single());if(!current())return;
+   const p=id===owner&&profile?profile:await run(db().from('profiles').select('*').eq('id',id).single());if(!current())return;
    const own=id===owner;
-   modal(p.display_name,`<div class="member-profile"><header class="member-profile-header">${avatar(p)}<div><h3>${esc(p.display_name)}</h3><p class="muted">@${esc(p.username)}</p>${activityBadge(id)}</div></header>${p.bio?`<p class="profile-bio">${esc(p.bio)}</p>`:''}<div class="member-profile-details">${p.location?`<p>${esc(p.location)}</p>`:''}${p.interests?`<p><span class="muted">Study interests</span><br>${esc(p.interests)}</p>`:''}</div><div class="member-profile-actions">${own?'<button id="editMemberProfile">Edit profile</button>':'<button id="messageProfile">Message</button><button id="blockProfile">Block</button><button id="reportProfile">Report</button>'}<button id="backFriends">Friends</button></div><section class="member-profile-plans" aria-labelledby="profilePlansTitle"><h3 id="profilePlansTitle">Plans</h3><div class="member-plan-tabs" role="group" aria-label="Profile plans"><button type="button" data-profile-shelf="doing" aria-pressed="true">Doing</button><button type="button" data-profile-shelf="created" aria-pressed="false">Created</button></div><div id="profilePlanShelf" role="region" aria-label="Doing plans"><p role="status">Loading plans…</p></div></section></div>`);
-   if(own)$('editMemberProfile').onclick=()=>open('profile');
+   modal(p.display_name,`${own?communityNavigation('profile'):''}<div class="member-profile"><header class="member-profile-header">${avatar(p)}<div><h3>${esc(p.display_name)}</h3><p class="muted">@${esc(p.username)}</p>${activityBadge(id)}</div></header>${p.bio?`<p class="profile-bio">${esc(p.bio)}</p>`:''}<div class="member-profile-details">${p.location?`<p>${esc(p.location)}</p>`:''}${p.interests?`<p><span class="muted">Study interests</span><br>${esc(p.interests)}</p>`:''}</div><div class="member-profile-actions">${own?'<button id="editMemberProfile">Edit profile</button>':'<button id="messageProfile">Message</button><button id="blockProfile">Block</button><button id="reportProfile">Report</button>'}<button id="backFriends">Friends</button></div><section class="member-profile-plans" aria-labelledby="profilePlansTitle"><h3 id="profilePlansTitle">Plans</h3><div class="member-plan-tabs" role="group" aria-label="Profile plans"><button type="button" data-profile-shelf="doing" aria-pressed="true">Doing</button><button type="button" data-profile-shelf="created" aria-pressed="false">Created</button></div><div id="profilePlanShelf" role="region" aria-label="Doing plans"><p role="status">Loading plans…</p></div></section></div>`);
+   document.querySelectorAll('[data-community]').forEach(button=>button.onclick=()=>open(button.dataset.community));
+   if(own)$('editMemberProfile').onclick=()=>open('edit-profile');
    else{$('messageProfile').onclick=()=>chat(id);$('blockProfile').onclick=()=>block(id);$('reportProfile').onclick=()=>report('abuse',id);}
    $('backFriends').onclick=()=>open('friends');void refreshFriendActivity();
    let shelf='doing',data;
    const draw=()=>{
     if(!current())return;
     const target=$('profilePlanShelf');target.setAttribute('aria-label',shelf==='doing'?'Doing plans':'Created plans');
-    target.innerHTML=data[shelf].map(plan=>`<article class="member-plan-card"><div><h4>${esc(plan.title)}</h4><p>${esc(plan.description||'')}</p><small>${Number(plan.session_count)} days</small></div>${own&&shelf==='doing'?`<label class="member-plan-visibility"><input type="checkbox" data-profile-run="${esc(plan.run_id)}" ${plan.visible?'checked':''}> Show on profile</label>`:''}</article>`).join('')||`<p class="community-empty">${shelf==='created'?'No published plans yet.':own?'No active plans yet.':'No shared plans in progress.'}</p>`;
+    target.innerHTML=(data[shelf]||[]).map(plan=>`<article class="member-plan-card"><div><h4>${esc(plan.title)}</h4><p>${esc(plan.description||'')}</p><small>${Number(plan.session_count)} days</small></div>${own&&shelf==='doing'?`<label class="member-plan-visibility"><input type="checkbox" data-profile-run="${esc(plan.run_id)}" ${plan.visible?'checked':''}> Show on profile</label>`:''}</article>`).join('')||`<p class="community-empty">${shelf==='created'?'No published plans yet.':own?'No active plans yet.':'No shared plans in progress.'}</p>`;
     target.querySelectorAll('[data-profile-run]').forEach(input=>input.onchange=async()=>{
      const checked=input.checked;input.disabled=true;
      try{
