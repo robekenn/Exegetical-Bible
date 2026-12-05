@@ -111,7 +111,7 @@ test('Compare maps the verified Psalm 51 offset both ways and allows an explicit
 
 });
 
-test('Study tabs use manual keyboard activation and commentary focus survives filtered author selection',async()=>{
+test('Study tabs use manual keyboard activation and commentary selection leaves focus on the content instead of reopening the picker',async()=>{
  await reader('',async(evaluate,doc,win)=>{
   const original=doc.getElementById('study-tab-language'),notes=doc.getElementById('study-tab-notes');
   original.focus();
@@ -132,7 +132,7 @@ test('Study tabs use manual keyboard activation and commentary focus survives fi
   select.value='matthew-henry';
   select.dispatchEvent(new win.Event('change'));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(doc.activeElement,doc.getElementById('commentarySelect'));
+  assert.notEqual(doc.activeElement,doc.getElementById('commentarySelect'));
   assert.match(doc.getElementById('commentaryContent').textContent,/Chapter note/);
   assert.equal(doc.querySelectorAll('#commentarySelect option').length,1);
  });

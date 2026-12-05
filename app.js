@@ -372,7 +372,7 @@ function openCommentaryLibrary(available,id){
   // Preserve saved works missing from a temporarily incomplete provider catalog.
   const known=new Set(works.map(c=>c.id));for(const previous of added)if(!known.has(previous)||defaults.has(previous))selected.push(previous);
   try{localStorage.setItem(ownerKey,JSON.stringify([...new Set(selected)]));}catch{toast('Could not save your commentary choices. Please try again.');return;}
-  $('modal').close();void renderStudy().then(()=>{if(state.tab==='commentary')$('commentarySelect')?.focus({preventScroll:true});});
+  $('modal').close();void renderStudy().then(()=>{if(state.tab==='commentary')$('addCommentaries')?.focus({preventScroll:true});});
  };
 }
 async function renderCommentary(root,quote,id){
@@ -385,8 +385,7 @@ async function renderCommentary(root,quote,id){
  }
  let selected=state.commentary;
  const chapter=state.chapter,bookId=state.book,coveragePath=`available_commentaries/${bookId}/${chapter}.json`;
- const restoreFocus=document.activeElement?.id==='commentarySelect';
- root.innerHTML=`<label class="label" for="commentarySelect">Commentary</label><div class="commentary-chooser"><select id="commentarySelect" aria-describedby="commentaryHelp" disabled><option>Checking chapter commentaries…</option></select><button id="addCommentaries" type="button" disabled>Add more</button></div><p id="commentaryHelp" class="muted">Checking authors with notes for this chapter.</p>${quote}<div id="commentaryContent" aria-busy="true"><p class="loading" role="status">Opening commentary…</p></div>`;
+ root.innerHTML=`<label class="label" for="commentarySelect">Commentary</label><div class="commentary-chooser"><select id="commentarySelect" aria-describedby="commentaryHelp" disabled><option>Checking chapter commentaries…</option></select><button id="addCommentaries" type="button" disabled>Add more</button></div><p id="commentaryHelp" class="muted">Checking authors with notes for this chapter.</p>${quote}<div id="commentaryContent" tabindex="-1" aria-busy="true"><p class="loading" role="status">Opening commentary…</p></div>`;
  const content=$('commentaryContent'),select=$('commentarySelect');
  let availability;
  try{
@@ -411,8 +410,12 @@ async function renderCommentary(root,quote,id){
   }
   state.commentary=selected;
   select.disabled=false;
-  if(restoreFocus)select.focus({preventScroll:true});
-  select.onchange=e=>{state.commentary=e.target.value;renderStudy();};
+  select.onchange=e=>{
+   const author=e.target.value;state.commentary=author;
+   // Refocusing a newly created native select reopens the picker on phones.
+   e.target.blur();
+   void renderStudy().then(()=>{if(state.tab==='commentary'&&state.commentary===author)$('commentaryContent')?.focus({preventScroll:true});});
+  };
   const d=await api(`c/${selected}/${bookId}/${chapter}.json`);
   if(id!==studyId)return;
   if(!Array.isArray(d.chapter?.content)||!d.commentary)throw Error('This commentary returned incomplete information. Try again or choose another commentary.');

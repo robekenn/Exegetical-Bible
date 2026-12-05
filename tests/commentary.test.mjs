@@ -41,7 +41,7 @@ test('chooser filters by chapter, switches unavailable authors, retains a select
   assert.equal(d.getElementById('commentarySelect').value,'tyndale');
   d.getElementById('commentarySelect').focus();d.getElementById('commentarySelect').value='matthew-henry';
   d.getElementById('commentarySelect').dispatchEvent(new dom.window.Event('change'));await tick();
-  assert.equal(run('state.commentary'),'matthew-henry');assert.equal(d.activeElement.id,'commentarySelect');
+  assert.equal(run('state.commentary'),'matthew-henry');assert.equal(d.activeElement.id,'commentaryContent');
   await run('state.chapter=6;renderStudy()');
   assert.equal(d.getElementById('commentarySelect').disabled,true);
   assert.match(d.getElementById('commentaryContent').textContent,/No commentary is available for this chapter/);
