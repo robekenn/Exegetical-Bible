@@ -348,10 +348,15 @@ async function availableChapterCommentaries(path){
  if(!commentaryChecks.has(path))commentaryChecks.set(path,api(path).finally(()=>commentaryChecks.delete(path)));
  return commentaryChecks.get(path);
 }
+const defaultCommentaryIds=['matthew-henry','tyndale','spurgeon-expositions','john-calvin','luther'];
+function commentaryChoices(available){
+ const added=commentaryAdditions();
+ return [...defaultCommentaryIds.flatMap(id=>available.filter(work=>work.id===id)),...available.filter(work=>!defaultCommentaryIds.includes(work.id)&&added.has(work.id))];
+}
 function commentaryShelfKey(){return account?.cacheKey('exegetical-commentary-additions')||'exegetical-commentary-additions';}
 function commentaryAdditions(){const ids=stored(commentaryShelfKey(),[]);return new Set(Array.isArray(ids)?ids.filter(id=>typeof id==='string'):[]);}
 function openCommentaryLibrary(available,id){
- const defaults=new Set(available.slice(0,5).map(c=>c.id)),covered=new Set(available.map(c=>c.id)),added=commentaryAdditions(),ownerKey=commentaryShelfKey();
+ const defaults=new Set(defaultCommentaryIds),covered=new Set(available.map(c=>c.id)),added=commentaryAdditions(),ownerKey=commentaryShelfKey();
  const works=[...new Map([...available,...state.commentaries].map(c=>[c.id,c])).values()];
  modal('Add commentaries',`<form id="commentaryLibrary" class="commentary-library"><label class="sr-only" for="commentarySearch">Search commentaries</label><input id="commentarySearch" type="search" placeholder="Search commentaries" autocomplete="off"><div class="commentary-library-list">${works.map(c=>`<label class="commentary-library-row"><input type="checkbox" value="${esc(c.id)}" ${defaults.has(c.id)||added.has(c.id)?'checked':''} ${defaults.has(c.id)?'disabled':''}><span><strong>${esc(c.name)}</strong><small>${defaults.has(c.id)?'Included':covered.has(c.id)?'Available for this chapter':'No notes for this chapter'}</small></span></label>`).join('')}</div><p id="commentarySearchEmpty" class="muted" hidden>No matching commentaries.</p><button type="submit" class="primary">Done</button></form>`);
  const form=$('commentaryLibrary');
@@ -388,8 +393,7 @@ async function renderCommentary(root,quote,id){
   availability=await availableChapterCommentaries(coveragePath);
   if(id!==studyId)return;
   if(!Array.isArray(availability.commentaries))throw Error('Could not check chapter commentaries. Please try again.');
-  const added=commentaryAdditions();
-  const choices=availability.commentaries.filter((work,index)=>index<5||added.has(work.id));
+  const choices=commentaryChoices(availability.commentaries);
   $('addCommentaries').disabled=false;
   $('addCommentaries').onclick=()=>openCommentaryLibrary(availability.commentaries,id);
   if(!choices.some(work=>work.id===selected))selected=choices[0]?.id;
@@ -401,8 +405,8 @@ async function renderCommentary(root,quote,id){
   }
   select.innerHTML=choices.map(c=>`<option value="${esc(c.id)}" ${c.id===selected?'selected':''}>${esc(c.name)}</option>`).join('');
   if(!selected){
-   select.innerHTML=`<option>${availability.incomplete?'No commentaries loaded':'No commentaries for this chapter'}</option>`;
-   content.innerHTML=availability.incomplete?'<p>Chapter commentaries could not be fully checked. Please retry.</p>':'<p>No commentary is available for this chapter in the current collection.</p>';
+   select.innerHTML=`<option>${availability.incomplete?'No commentaries loaded':'No selected commentaries for this chapter'}</option>`;
+   content.innerHTML=availability.incomplete?'<p>Chapter commentaries could not be fully checked. Please retry.</p>':availability.commentaries.length?'<p>Your selected commentaries do not cover this chapter. Choose Add more to find another work.</p>':'<p>No commentary is available for this chapter in the current collection.</p>';
    return;
   }
   state.commentary=selected;
