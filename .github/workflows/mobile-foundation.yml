@@ -21,5 +21,7 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run build
