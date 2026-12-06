@@ -50,7 +50,8 @@
   "git": {
     "deploymentEnabled": {
       "feature/capacitor-foundation": false,
-      "feature/capacitor-reader": false
+      "feature/capacitor-reader": false,
+      "fix/capacitor-safe-area": false
     }
   }
 }

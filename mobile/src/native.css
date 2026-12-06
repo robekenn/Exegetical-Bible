@@ -1,4 +1,25 @@
-/* Native-only safe areas; shared phone/tablet breakpoints remain unchanged. */
-.native-reader body{padding-top:env(safe-area-inset-top)}
-.native-reader .reader-topbar{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
-.native-reader .mobile-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+/* Native-only viewport rules. The header owns the top inset once;
+   fixed navigation, sheets and dialogs own their own bottom/top insets. */
+html.native-reader{background:var(--paper)}
+.native-reader body{padding-top:0}
+.native-reader .reader-topbar{
+ height:calc(92px + env(safe-area-inset-top,0px));
+ padding-top:env(safe-area-inset-top,0px);
+ padding-bottom:0;
+ padding-left:max(18px,env(safe-area-inset-left,0px));
+ padding-right:max(18px,env(safe-area-inset-right,0px));
+}
+@media(max-width:760px){
+ /* Border-box height must include the inset: the controls retain 70px. */
+ .native-reader .reader-topbar{height:calc(70px + env(safe-area-inset-top,0px));min-height:calc(70px + env(safe-area-inset-top,0px));flex-shrink:0}
+ .native-reader .reader-toolbar{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+ .native-reader .mobile-nav{
+  height:calc(70px + env(safe-area-inset-bottom,0px));
+  padding:5px max(8px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+ }
+ .native-reader .verse{scroll-margin-top:80px}
+}
+@media(min-width:761px){
+ .native-reader .workspace{min-height:calc(100dvh - 92px - env(safe-area-inset-top,0px));padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+ .native-reader .sidebar,.native-reader .study{height:calc(100dvh - 92px - env(safe-area-inset-top,0px))}
+}

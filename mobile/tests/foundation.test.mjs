@@ -19,5 +19,5 @@ test('configuration confines native assets locally and disables deployments only
  const config=JSON.parse(await readFile(new URL('capacitor.config.json',root)));
  assert.equal(config.webDir,'www');assert.equal(config.server,undefined);
  const vercel=JSON.parse(await readFile(new URL('../vercel.json',root)));
- assert.deepEqual(vercel.git.deploymentEnabled,{'feature/capacitor-foundation':false,'feature/capacitor-reader':false});
+ for(const branch of ['feature/capacitor-foundation','feature/capacitor-reader','fix/capacitor-safe-area'])assert.equal(vercel.git.deploymentEnabled[branch],false);assert.equal(vercel.git.deploymentEnabled.main,undefined);
 });
