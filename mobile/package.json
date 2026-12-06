@@ -1,0 +1,28 @@
+{
+  "name": "exegetical-bible-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node --test tests/*.test.mjs",
+    "doctor": "cap doctor",
+    "add:ios": "npm run build && cap add ios",
+    "add:android": "npm run build && cap add android",
+    "sync": "npm run build && cap sync",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/android": "8.6.3",
+    "esbuild": "0.28.2"
+  }
+}
