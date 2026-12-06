@@ -51,7 +51,8 @@
     "deploymentEnabled": {
       "feature/capacitor-foundation": false,
       "feature/capacitor-reader": false,
-      "fix/capacitor-safe-area": false
+      "fix/capacitor-safe-area": false,
+      "feature/capacitor-accounts": false
     }
   }
 }

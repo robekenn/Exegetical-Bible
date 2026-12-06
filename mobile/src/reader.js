@@ -6,11 +6,11 @@ if(!Capacitor.isNativePlatform()){
  document.body.replaceChildren();const p=document.createElement('p');p.textContent='This build uses the native HTTP bridge. Run it in Xcode or Android Studio; use the normal website for browser testing.';document.body.append(p);
 }else{
  const localOrigin=location.protocol+'//'+location.host;
- window.fetch=createReaderFetch({request:options=>CapacitorHttp.request(options),localOrigin,fetchLocal:window.fetch.bind(window)});
+ window.fetch=createReaderFetch({request:options=>CapacitorHttp.request(options),localOrigin,accounts:true,fetchLocal:window.fetch.bind(window)});
  document.documentElement.classList.add('native-reader');
  document.addEventListener('click',event=>{
-  const account=event.target.closest?.('#accountButton,#mobileAccountButton');
-  if(account){event.preventDefault();event.stopImmediatePropagation();document.getElementById('modalTitle').textContent='Guest reader preview';document.getElementById('modalBody').textContent='Read and save notes on this device. Native account sign-in and cloud sync are coming in the next integration step.';const dialog=document.getElementById('modal');if(!dialog.open)dialog.showModal();return;}
+  if(event.target.closest?.('#deleteAccount')){event.preventDefault();event.stopImmediatePropagation();alert('Account deletion is available on the website. Sign in there and open Account → Privacy to delete your account.');void Browser.open({url:'https://exegetical-bible.vercel.app/'}).catch(()=>alert('Could not open the website.'));return;}
+  if(event.target.closest?.('#switchAuth')){event.preventDefault();event.stopImmediatePropagation();void Browser.open({url:'https://exegetical-bible.vercel.app/'}).catch(()=>alert('Could not open the website. Please try again.'));return;}
   const link=event.target.closest?.('a[href]');if(!link)return;
   const href=link.getAttribute('href');if(href.startsWith('#')||link.hasAttribute('download')||href.startsWith('blob:'))return;
   let destination;try{destination=externalDestination(href,localOrigin);}catch{event.preventDefault();return;}
