@@ -52,7 +52,8 @@
       "feature/capacitor-foundation": false,
       "feature/capacitor-reader": false,
       "fix/capacitor-safe-area": false,
-      "feature/capacitor-accounts": false
+      "feature/capacitor-accounts": false,
+      "feature/capacitor-google-auth": false
     }
   }
 }
