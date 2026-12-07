@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createSessionStorage} from '../src/session-storage.js';
 import {createGoogleFlow,parseGoogleCallback,GOOGLE_CALLBACK} from '../src/google-flow.js';
 const attempt='12345678-1234-4234-8234-123456789abc',key='sb-test-auth-token';
 const callback=GOOGLE_CALLBACK+'?attempt='+attempt+'&code=one-use-code';
@@ -62,9 +63,10 @@ test('sign-out during exchange invalidates success and ignores late callbacks',a
 test('consent metadata outage reports a warning while preserving successful sign-in',async()=>{
  const f=fixture(),{completed}=await begun(f);f.auth.updateUser=async()=>({error:Error('outage')});const delivered=await f.flow.receive(callback);assert.equal(delivered.error,undefined);assert.match(delivered.warning,/consent/);assert.equal((await completed).error,null);
 });
-test('real Supabase SDK stores PKCE in the expected vault key and exchanges the returned code',async()=>{
+test('real Supabase SDK through the secure adapter stores PKCE in the expected vault key and exchanges the returned code',async()=>{
  const {createClient}=await import('@supabase/supabase-js');
- const f=fixture();const requests=[];
+ const f=fixture();const requests=[],vault=new Map();
+ f.storage=createSessionStorage({async getItem(k){return vault.get(k)??null;},async setItem(k,v){vault.set(k,v);},async removeItem(k){vault.delete(k);},async keys(){return [...vault.keys()];}},key);f.options.storage=f.storage;
  const client=createClient('https://test.supabase.co','public-fixture',{auth:{storage:f.storage,storageKey:key,flowType:'pkce',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:async(url,init)=>{
   requests.push([url,JSON.parse(init.body)]);
   return new Response(JSON.stringify({access_token:'fixture-token',refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user:{id:'fixture-user'}}),{status:200,headers:{'Content-Type':'application/json'}});
@@ -72,8 +74,15 @@ test('real Supabase SDK stores PKCE in the expected vault key and exchanges the 
  const flow=createGoogleFlow({...f.options,auth:{projectUrl:'https://test.supabase.co',signInWithOAuth:value=>client.auth.signInWithOAuth(value),exchangeCodeForSession:code=>client.auth.exchangeCodeForSession(code),updateUser:async()=>({})}});
  const completed=flow.start();await tick();await tick();
  const authorize=new URL(f.calls.find(c=>c[0]==='open')[1]);assert.equal(authorize.searchParams.get('code_challenge_method'),'s256');assert.ok(authorize.searchParams.get('code_challenge'));
- const verifier=JSON.parse(f.values.get(key+'-code-verifier'));assert.ok(verifier);
+ const verifier=JSON.parse(await f.storage.getItem(key+'-code-verifier'));assert.ok(verifier);
  assert.equal((await flow.receive(callback)).handled,true);assert.equal((await completed).error,null);
  assert.equal(requests.length,1);assert.match(requests[0][0],/\/auth\/v1\/token\?grant_type=pkce$/);assert.equal(requests[0][1].auth_code,'one-use-code');assert.equal(requests[0][1].code_verifier,verifier);
- assert.equal(JSON.parse(f.values.get(key)).user.id,'fixture-user');client.auth.stopAutoRefresh();
+ assert.equal(JSON.parse(await f.storage.getItem(key)).user.id,'fixture-user');client.auth.stopAutoRefresh();
+ assert.equal([...vault.keys()].filter(k=>k.includes('code-verifier')).length,0);
+ const cancelled=flow.start();await tick();await tick();await flow.cancel();assert.ok((await cancelled).error);assert.equal([...vault.keys()].filter(k=>k.includes('code-verifier')).length,0);await f.storage.clear();assert.equal(vault.size,0);
+});
+
+test('startup errors identify safe stages without exposing SDK or browser error details',async()=>{
+ const f=fixture();f.auth.signInWithOAuth=async()=>{throw Error('private SDK details');};assert.match((await f.flow.start()).error.message,/PKCE setup/);
+ const browser=fixture();browser.options.open=async()=>{throw Error('private callback URL');};const message=(await createGoogleFlow(browser.options).start()).error.message;assert.match(message,/system browser/);assert.doesNotMatch(message,/private/);
 });

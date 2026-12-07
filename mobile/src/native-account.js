@@ -27,7 +27,7 @@ export async function createNativeClient(url,key){
  // iOS Keychain survives uninstall. A non-secret WebView install marker prevents
  // silently restoring a prior installation's account on a fresh install.
  const marker='exegetical-native-install-'+new URL(url).hostname;
- if(localStorage.getItem(marker)!=='1'){for(const suffix of ['', '-code-verifier','-user','-native-oauth'])await SecureStorage.removeItem('exegetical-native-'+sessionKey+suffix);localStorage.setItem(marker,'1');}
+ if(localStorage.getItem(marker)!=='1'){await createSessionStorage(SecureStorage,sessionKey).clear();localStorage.setItem(marker,'1');}
  storage=createSessionStorage(SecureStorage,sessionKey);
  // Verify availability before constructing a client. Fail closed; never persist in localStorage.
  await storage.getItem(sessionKey);

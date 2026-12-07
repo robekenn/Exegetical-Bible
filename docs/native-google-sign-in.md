@@ -48,6 +48,8 @@ No dashboard settings have been changed by this PR. Until the return URL is appr
 4. Warm `appUrlOpen` and cold `getLaunchUrl` returns use the same handler. The app validates the link and pending attempt, then exchanges the code once through Supabase. No access/refresh token from a URL is accepted. Provider error text is never rendered or logged.
 5. The normal account session and cloud sync resume. Consent metadata is recorded; a metadata-only outage shows a warning while preserving the successfully established session. Session data stays in the existing Keychain/Keystore adapter.
 
+The secure adapter supports the installed SDK's per-flow verifier slots and index as well as its legacy verifier key. Cancellation/sign-out remove those keys, including orphaned slots left by an interrupted write, without touching another account's keys. Startup failures name only a safe stage (storage, PKCE, URL validation or system browser), never an SDK error or callback URL.
+
 Attempts expire after ten minutes. Cancellation and failures remove pending state and the verifier. Sign-out invalidates pending work and uses the existing secure-storage fence against late writes. Capacitor bridge logging is disabled for native builds to avoid logging callback codes/session values. Browser sessions remain independent from the app session.
 
 This uses a custom scheme for the development preview. Other apps can register custom schemes; PKCE protects intercepted codes, but verified universal/app links should replace the provisional scheme before store distribution. Native email confirmation/recovery and complete account management remain separate roadmap work.

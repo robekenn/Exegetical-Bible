@@ -32,7 +32,7 @@ export function createGoogleFlow({auth,storage,sessionKey,open,close,now=Date.no
  let active=null,processing=false,starting=false,timer=null,epoch=0;
  const stopTimer=()=>{if(timer!==null)unschedule(timer);timer=null;};
  const result=message=>({error:message?Error(message):null});
- async function clean(){await storage.removeItem(key);await storage.removeItem(verifier);}
+ async function clean(){await storage.removeItem(key);if(storage.clearPkce)await storage.clearPkce();else await storage.removeItem(verifier);}
  function finish(value){stopTimer();const pending=active;active=null;pending?.resolve(value);}
  async function cancel(message='Google sign-in was cancelled. Please try again.'){
   if(processing||!active&&!starting)return;
@@ -41,25 +41,28 @@ export function createGoogleFlow({auth,storage,sessionKey,open,close,now=Date.no
  }
  async function start(){
   if(starting||processing||active)return result('Google sign-in is already in progress.');
-  starting=true;const id=++epoch;let attempt;
+  starting=true;const id=++epoch;let attempt,stage='secure storage';
   let resolve;const completed=new Promise(r=>resolve=r);active={resolve};
   try{
-   attempt=uuid();active.attempt=attempt;
+   stage='device security';attempt=uuid();stage='secure storage';active.attempt=attempt;
    await clean();
    if(id!==epoch)throw Error();
    await storage.setItem(key,JSON.stringify({attempt,createdAt:now(),acceptedAt:now()}));
    if(id!==epoch)throw Error();
+   stage='PKCE setup';
    const response=await auth.signInWithOAuth({provider:'google',options:{redirectTo:GOOGLE_CALLBACK+'?attempt='+attempt,skipBrowserRedirect:true,scopes:'openid email profile',queryParams:{prompt:'select_account'}}});
    if(response.error||id!==epoch)throw Error();
+   stage='authorization URL';
    const u=new URL(response.data?.url);
    const project=new URL(auth.projectUrl);
    if(u.origin!==project.origin||u.pathname!=='/auth/v1/authorize'||u.username||u.password||u.searchParams.get('provider')!=='google')throw Error();
    // OAuth returns only after Supabase has stored the device's PKCE verifier.
+   stage='PKCE verification';
    if(!await storage.getItem(verifier))throw Error();
    if(id!==epoch)throw Error();
    timer=schedule(()=>{void cancel('Google sign-in expired. Please try again.');},MAX_AGE);
-   await open(u.href);
-  }catch{if(id===epoch)await cancel('Google sign-in could not start. Check your connection and return-link setup, then try again.');else await clean().catch(()=>{});}
+   stage='system browser';await open(u.href);
+  }catch{if(id===epoch)await cancel('Google sign-in could not start ('+stage+'). Sync and rebuild the app, then try again.');else await clean().catch(()=>{});}
   finally{starting=false;}
   return completed;
  }
