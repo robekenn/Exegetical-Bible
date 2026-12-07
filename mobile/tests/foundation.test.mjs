@@ -19,5 +19,12 @@ test('configuration confines native assets locally and disables deployments only
  const config=JSON.parse(await readFile(new URL('capacitor.config.json',root)));
  assert.equal(config.webDir,'www');assert.equal(config.server,undefined);
  const vercel=JSON.parse(await readFile(new URL('../vercel.json',root)));
- for(const branch of ['feature/capacitor-foundation','feature/capacitor-reader','fix/capacitor-safe-area'])assert.equal(vercel.git.deploymentEnabled[branch],false);assert.equal(vercel.git.deploymentEnabled.main,undefined);
+ for(const branch of ['feature/capacitor-foundation','feature/capacitor-reader','fix/capacitor-safe-area','feature/capacitor-accounts'])assert.equal(vercel.git.deploymentEnabled[branch],false);assert.equal(vercel.git.deploymentEnabled.main,undefined);
+});
+
+test('native account packaging leaves the website client intact and gates native OAuth',async()=>{
+ const native=await readFile(new URL('www/account.js',root),'utf8'),web=await readFile(new URL('../account.js',root),'utf8');
+ assert.match(native,/await createNativeClient\(/);assert.doesNotMatch(native,/const legacy=localRead\(authKey/);assert.match(native,/await clearNativeSession\(\)/);
+ assert.match(web,/createBrowserClient\(config.supabaseUrl/);assert.doesNotMatch(web,/native-account.js/);
+ const google=await readFile(new URL('www/google-auth.js',root),'utf8');assert.match(google,/if\(config.nativeEmailOnly\)return false/);
 });

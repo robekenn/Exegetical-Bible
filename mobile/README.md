@@ -70,3 +70,40 @@ Native HTTP timeouts are bounded. Abort rejects the JavaScript operation and dro
 The `fix/capacitor-safe-area` branch fixes the iOS header being squeezed underneath the passage picker. The header now reserves space for the top inset once; page padding no longer duplicates it. Bottom navigation uses its original content height plus the home-indicator inset, and tablet side panels account for the extra header height. All overrides are native-only.
 
 Preserve your local native project changes, fetch and switch to this branch, then run `npm --prefix mobile run sync` and rebuild in Xcode/Android Studio. No platform regeneration is needed. Check iPhone with the Dynamic Island, Android with gesture navigation, phone rotation, tablet portrait/landscape, and the passage picker, study drawer and notebook dialogs. Confirm the logo/Christmas label and top actions are fully visible, chapter controls remain reachable, and the highlighter stays above the bottom tabs. Also check dark mode and a scrolled chapter. Device validation remains pending your simulator runs; website source is unchanged.
+
+## Phase 2b: native email sign-in and cloud sync
+
+`feature/capacitor-accounts` enables the existing email/password form with a native Supabase client. Existing notes, highlights, favorites, profiles and permitted community/plan data use the same account sync and RLS as the website. Guest data stays separate and imports only through the existing explicit import choice.
+
+Sessions use the pinned `@aparajita/capacitor-secure-storage` 8.0.1 plugin: device-only unlocked iOS Keychain and Android Keystore-backed encrypted storage. iCloud synchronization is disabled. No session or refresh token is stored in cookies or localStorage. A non-secret install marker clears this app's old Keychain session keys on a fresh WebView install, since iOS Keychain may survive uninstall. Missing/locked storage fails closed to guest mode; it never falls back to plaintext. Sync/rebuild the native project if account storage is unavailable.
+
+Preserve your local platform projects and changes, then:
+
+```sh
+git fetch origin
+git switch feature/capacitor-accounts
+npm ci --ignore-scripts
+npm --prefix mobile ci --ignore-scripts
+npm --prefix mobile run sync
+npm --prefix mobile run open:ios
+# Or npm --prefix mobile run open:android
+```
+
+Rebuild in the IDE to register the new secure-storage plugin. Do not run `add` again or uninstall a test app containing unexported guest notes. This branch is stacked on the safe-area fix PR; it does not merge or deploy any earlier PR.
+
+### Supported now and remaining work
+
+Email/password sign-in, secure session restore, sign-out and account-backed sync are implemented for device verification. Google is hidden in the native form while PKCE return-link configuration remains pending. Create account and Forgot password open the hosted website; after creating/confirming or resetting an account there, return to the app and sign in with the new password. These do not transfer the browser's session into the app.
+
+The admin portal opens on the hosted website in the system browser, using that browser's independent sign-in. Read-only role/beta eligibility checks can forward a bearer token solely to the fixed first-party endpoint. Native POST operations for beta settings, profile-photo conversion, feedback and account deletion remain unsupported: use the website for those tasks. Deletion clicks explicitly explain and open the website. This is a development preview, not an App Store-ready account-management release. Inbound auth links, native Google/signup/recovery, full account management and store disclosures remain pending. No Supabase redirects, provider settings, schema, CORS or CSRF rules were changed.
+
+### Test on iOS and Android
+
+1. Sign in with an existing account. Verify the same notes/highlights/favorites as the website and no guest writing is silently imported.
+2. Save a distinct test note, verify it on the website, edit there and verify it returns to the app. Use disposable writing, not private notes in screenshots/logs.
+3. Restart without uninstalling; confirm session restoration. Background/foreground the app, then check sync and translation preference.
+4. Try wrong credentials and a disconnected network; ensure errors remain actionable and unsynced writing is preserved.
+5. Sign out, restart and confirm the old account cannot restore. Sign into another account and confirm isolation. Test pending-write confirmation before sign-out.
+6. Verify signup/recovery/admin links use the hosted browser. Native Google must remain hidden.
+
+The automated tests mock native bridges and verify storage fencing, ordering, failure handling, SDK setup and lifecycle. They do not establish real-device Keychain/Keystore or live-account sign-in success. Simulator/device results remain to be confirmed on your Mac. Android backup/restore behavior and full account deletion must be verified before distribution.
