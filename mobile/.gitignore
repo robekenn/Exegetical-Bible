@@ -1,0 +1,13 @@
+node_modules/
+www/
+# Native platform sources will be reviewed and committed in phase 2.
+# Never commit signing material or local SDK paths.
+**/local.properties
+**/.gradle/
+**/build/
+**/DerivedData/
+**/xcuserdata/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
