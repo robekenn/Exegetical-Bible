@@ -2,7 +2,7 @@
 
 Start with [the architecture audit](../docs/capacitor-architecture-audit.md) and [mobile roadmap](../docs/mobile-app-roadmap.md).
 
-This is an isolated developer shell that exercises the Capacitor bridge. It does **not** yet include Bible reading, sign-in, sync, or the production website in a remote WebView. No production settings need to change to build it. Use Node 22 or newer.
+The original phase 1 shell exercises the Capacitor bridge. The phase 2a build below now bundles the guest reader; native sign-in and cloud sync remain pending. No production settings need to change to build it. Use Node 22 or newer.
 
 From the repository root:
 
@@ -33,4 +33,33 @@ After native source is added, rebuild and sync after changing shared assets/plug
 
 ## Review-only workflow
 
-Work stays on `feature/capacitor-foundation`; Vercel auto-deployment is disabled for this branch in its first commit. Do not merge or deploy without Kenneth's approval. There is no native publishing or deployment workflow here.
+Work stays on review branches; Vercel auto-deployment is disabled for both `feature/capacitor-foundation` and `feature/capacitor-reader` in their first commits. Do not merge or deploy without Kenneth's approval. There is no native publishing or deployment workflow here.
+
+## Phase 2a: bundled guest reader (current PR)
+
+The default build now opens the existing reader, not the diagnostic shell. It uses native HTTP for **GET /api/bible** and **GET /api/config** at the fixed Exegetical website origin. Account configuration is deliberately removed from the native response; sign-in/cloud sync/Plans and submissions remain disabled pending the secure native auth milestone. Guest notes/highlights stay in this app's WebView storage, separate from browser notes. This is an online reader, not an offline Bible download.
+
+This PR is stacked on the unmerged foundation PR. Neither PR is merged or deployed automatically. No native platform sources from your Mac are overwritten by the build script.
+
+Update your Mac checkout (commit or stash any local platform work first):
+
+```sh
+git fetch origin
+git switch feature/capacitor-reader
+npm ci --ignore-scripts
+npm --prefix mobile ci --ignore-scripts
+npm --prefix mobile run sync
+npm --prefix mobile run open:ios
+# Or:
+npm --prefix mobile run open:android
+```
+
+Do not run `add:ios`/`add:android` again if your local projects already exist. `sync` copies rebuilt web assets and registers the new App/Browser plugins in those projects. Xcode/Android Studio must rebuild and run the native binary afterward, not just reload the old shell. If the projects exist only on your previous branch, preserve/carry those local platform directories into this branch rather than regenerating over manual changes.
+
+Browser `python3 -m http.server` is no longer a functional preview of the default native build: its transport depends on the native bridge. The original bridge diagnostic remains at `mobile/www/diagnostics/`. Use `npm run dev` for normal browser testing of the website.
+
+Test on both simulators: read chapters and change translation; open commentary, original-language tools, compare and related references; search; add guest notes/tags/highlights and restart the app; open a source/license or privacy link in the system browser; dismiss a dialog and study drawer using Android Back; rotate and check tablet layout. Verify a network outage shows the existing reader retry/error state while local writing survives. Native sign-in opens an honest guest-preview explanation. No device test is claimed until these runs pass on your Mac.
+
+Native HTTP timeouts are bounded. Abort rejects the JavaScript operation and drops late results; the OS request itself may continue until it times out. No broad fetch/XHR patching, CORS/CSRF changes, remote `server.url`, native token storage or production Supabase changes are introduced.
+
+`mobile/reader-assets.json` is a curated frontend-only packaging manifest. Update it when adding shared reader modules; unlisted or stale `dist/` files are never packaged.

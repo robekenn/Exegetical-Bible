@@ -1,0 +1,4 @@
+/* Native-only safe areas; shared phone/tablet breakpoints remain unchanged. */
+.native-reader body{padding-top:env(safe-area-inset-top)}
+.native-reader .reader-topbar{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+.native-reader .mobile-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}

@@ -53,3 +53,9 @@ Actual iOS/Android builds and device testing are pending native toolchains and p
 - [Native development environment](https://capacitorjs.com/docs/v8/getting-started/environment-setup)
 - [Vercel branch deployment controls](https://vercel.com/docs/project-configuration/git-configuration)
 - npm package metadata for `@capacitor/cli` (9.1.0 requires Node 24) and pinned 8.6.3 packages (Node 22-compatible).
+
+## Phase 2a implementation follow-up
+
+The `feature/capacitor-reader` PR bundles the shared website `dist/` into the separate native `www/`, replacing only the packaged entry document with a native bootstrap and local CSP. It does not change website runtime source. Native bootstrap intercepts only local public reader API GETs and calls the fixed HTTPS proxy through CapacitorHttp, with redirects disabled and no forwarded credentials. Config responses are reconstructed without Supabase credentials; all other local API paths/methods fail closed. iOS custom-scheme URL matching compares protocol/host rather than opaque `URL.origin`.
+
+This is the first independently testable slice of phase 2, **not completion of phase 2**. The native reader supports guest/local writing; native account sync and account-dependent Plans/social features remain gated. External HTTPS links and hosted legal pages use Browser, and Android Back dismisses modal/study surfaces before returning to reading. Authentication callbacks, verified inbound app links, secure token storage, sharing/export refinements and physical-device tests remain pending. No native projects or signing files from the user's Mac were imported into this PR.
