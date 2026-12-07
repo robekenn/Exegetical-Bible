@@ -107,3 +107,7 @@ The admin portal opens on the hosted website in the system browser, using that b
 6. Verify signup/recovery/admin links use the hosted browser. Native Google must remain hidden.
 
 The automated tests mock native bridges and verify storage fencing, ordering, failure handling, SDK setup and lifecycle. They do not establish real-device Keychain/Keystore or live-account sign-in success. Simulator/device results remain to be confirmed on your Mac. Android backup/restore behavior and full account deletion must be verified before distribution.
+
+## Phase 2c: native Google sign-in
+
+`fix/capacitor-google-visibility` adds system-browser Google sign-in, secure PKCE return handling and an idempotent `configure:google` command for your existing native projects. Follow [the Google setup and device checklist](../docs/native-google-sign-in.md) for Mac commands and the one additional Supabase Redirect URL requiring approval. The earlier phase notes describe their original scopes; Google stays visible once native secure accounts are ready; tapping it checks the provider through native networking and reports retryable errors. No website runtime, production provider configuration or deployment is changed.

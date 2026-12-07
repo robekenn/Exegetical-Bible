@@ -2,7 +2,7 @@
 // No browser-storage fallback is permitted for session material.
 export function createSessionStorage(vault,sessionKey){
  let closed=false,tail=Promise.resolve();
- const allowed=new Set([sessionKey,sessionKey+'-code-verifier',sessionKey+'-user']);
+ const allowed=new Set([sessionKey,sessionKey+'-code-verifier',sessionKey+'-user',sessionKey+'-native-oauth']);
  const queue=fn=>{const task=tail.then(fn);tail=task.catch(()=>{});return task;};
  const check=key=>{if(!allowed.has(key))throw Error('Unexpected native session storage key');};
  return {
