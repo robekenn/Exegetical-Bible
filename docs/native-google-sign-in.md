@@ -29,10 +29,10 @@ Rebuild/run the binary in Xcode or Android Studio after syncing. Reloading the o
 In [Supabase Authentication → URL Configuration](https://supabase.com/dashboard/project/kafceboizdzwvwmecgat/auth/url-configuration), add this **additional Redirect URL**:
 
 ```text
-app.exegetical.bible://auth/callback\?attempt=*
+app.exegetical.bible://auth/callback?attempt=*
 ```
 
-Keep the literal backslash before `?`: it escapes the query delimiter in Supabase's glob syntax. The wildcard permits the random per-attempt UUID. The app additionally checks the exact scheme, host and path, and requires the matching device-held pending attempt and PKCE verifier. Do not replace existing redirects or change Site URL.
+Paste this without backslashes; the dashboard rejects them. Supabase's `?` glob matches the query delimiter here, and `*` permits the random per-attempt UUID. The app additionally checks the exact scheme, host and path, and requires the matching device-held pending attempt and PKCE verifier. Do not replace existing redirects or change Site URL.
 
 The actual requested return link looks like `app.exegetical.bible://auth/callback?attempt=<random-UUID>`. Supabase appends the one-use code after Google authentication.
 

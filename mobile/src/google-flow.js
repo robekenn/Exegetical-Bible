@@ -1,5 +1,5 @@
 export const GOOGLE_CALLBACK='app.exegetical.bible://auth/callback';
-export const GOOGLE_REDIRECT_ALLOWLIST=GOOGLE_CALLBACK+'\\?attempt=*';
+export const GOOGLE_REDIRECT_ALLOWLIST=GOOGLE_CALLBACK+'?attempt=*';
 const MAX_AGE=10*60*1000;
 function randomAttempt(){
  const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
