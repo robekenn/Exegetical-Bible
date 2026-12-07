@@ -63,3 +63,10 @@ Test on both simulators: read chapters and change translation; open commentary, 
 Native HTTP timeouts are bounded. Abort rejects the JavaScript operation and drops late results; the OS request itself may continue until it times out. No broad fetch/XHR patching, CORS/CSRF changes, remote `server.url`, native token storage or production Supabase changes are introduced.
 
 `mobile/reader-assets.json` is a curated frontend-only packaging manifest. Update it when adding shared reader modules; unlisted or stale `dist/` files are never packaged.
+
+
+### Native safe-area fix
+
+The `fix/capacitor-safe-area` branch fixes the iOS header being squeezed underneath the passage picker. The header now reserves space for the top inset once; page padding no longer duplicates it. Bottom navigation uses its original content height plus the home-indicator inset, and tablet side panels account for the extra header height. All overrides are native-only.
+
+Preserve your local native project changes, fetch and switch to this branch, then run `npm --prefix mobile run sync` and rebuild in Xcode/Android Studio. No platform regeneration is needed. Check iPhone with the Dynamic Island, Android with gesture navigation, phone rotation, tablet portrait/landscape, and the passage picker, study drawer and notebook dialogs. Confirm the logo/Christmas label and top actions are fully visible, chapter controls remain reachable, and the highlighter stays above the bottom tabs. Also check dark mode and a scrolled chapter. Device validation remains pending your simulator runs; website source is unchanged.
