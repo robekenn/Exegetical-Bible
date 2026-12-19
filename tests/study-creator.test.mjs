@@ -191,3 +191,11 @@ test('participant preview preserves step order, privacy, attribution and tab nav
   assert.equal(h.root.querySelector('.creator-tabs'),null);assert.ok(h.root.querySelector('[data-create="group"]'));assert.ok(h.root.querySelector('[data-create="copy"]'));assert.ok(h.root.querySelector('[data-create="submit-review"]'));assert.ok(h.root.querySelector('[data-create="withdraw"]'));assert.equal(h.root.querySelector('[data-create="report"]'),null);
  }finally{h.close();}
 });
+
+test('released study drafts remain editable when beta preferences change',async()=>{
+ const h=harness();try{
+  h.recover(documentFixture());await h.mount();await h.click('recover');h.field('creatorTitle','Public release draft');const input=h.root.querySelector('#creatorTitle');
+  assert.equal(h.w.document.dispatchEvent(new h.w.CustomEvent('beta-before-disable',{cancelable:true})),true);h.w.document.dispatchEvent(new h.w.CustomEvent('beta-access-changed'));
+  assert.equal(h.root.querySelector('#creatorTitle'),input);await h.click('save');assert.equal(h.calls.filter(([a])=>a==='creator_save').at(-1)[1].document.title,'Public release draft');
+ }finally{h.close();}
+});

@@ -16,7 +16,7 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
  function changed(){persist();notify();clearTimeout(timer);timer=setTimeout(flush,delay);}
  function entry(versionId,session){return state.entries[progressKey(versionId,session)]||{versionId,session,completed:false,reflection:'',revision:0};}
  function start(versionId){
-  if(!canUse())throw Error('Beta previews are unavailable.');
+  if(!canUse())throw Error('Plans are currently unavailable.');
   if(!findPlan(versionId))throw Error('This plan is unavailable.');
   if(state.deletions[versionId])throw Error('Wait for this study to finish quitting and sync before starting again.');
   if(state.loading)throw Error('Your plans are still loading. Try again in a moment.');
@@ -24,7 +24,7 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
   return state.runs[versionId];
  }
  function setCursor(versionId,session,stepId,active=true){
-  if(!canUse())throw Error('Beta previews are unavailable.');
+  if(!canUse())throw Error('Plans are currently unavailable.');
   if(state.loading)throw Error('Your plans are still loading. Try again in a moment.');
   const run=state.runs[versionId];
   if(!run||!findPlan(versionId)?.sessions.some(s=>s.number===session)||!/^[a-zA-Z0-9_-]{1,80}$/.test(stepId))throw Error('This study step is unavailable.');
@@ -35,7 +35,7 @@ export function createPlanStore({account,storage=localStorage,onChange=()=>{},on
   for(const collection of [state.entries,state.pending,state.conflicts])for(const [k,value]of Object.entries(collection))if((value.entry||value).versionId===versionId)delete collection[k];
  }
  function quit(versionId){
-  if(!canUse())throw Error('Beta previews are unavailable.');
+  if(!canUse())throw Error('Plans are currently unavailable.');
   if(state.loading)throw Error('Your plans are still loading. Try again in a moment.');
   const run=state.runs[versionId];if(!run)return;
   if(owner)state.deletions[versionId]={runId:run.id,baseRevision:run.activityRevision||0};

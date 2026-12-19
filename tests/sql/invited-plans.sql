@@ -4,7 +4,6 @@ insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000000501','group-leader@example.test'),
  ('00000000-0000-4000-8000-000000000502','group-reader@example.test'),
  ('00000000-0000-4000-8000-000000000503','group-next-leader@example.test');
-insert into beta_private.testers(user_id) select id from auth.users where email like 'group-%@example.test';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000501',true);
 do $$declare result jsonb; cfg jsonb;begin

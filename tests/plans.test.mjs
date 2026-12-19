@@ -240,3 +240,13 @@ test('Plans combines shared studies and personal plans without a redundant landi
   assert.match(d.querySelector('#plansPage').textContent,/A fresh beginning/);
  });
 });
+
+test('released Plans stay visible and preserve private writing across beta preference changes',async()=>{
+ await ui(async({w,d,controller})=>{
+  assert.equal(d.getElementById('plansNav').hidden,false);assert.equal(d.getElementById('mobilePlansButton').hidden,false);
+  d.getElementById('plansNav').click();d.querySelector('[data-version="mark-v1"]').click();d.querySelector('.plan-overview-start [data-plan-action="session"]').click();await tick();d.getElementById('returnToPlan').click();
+  const input=d.getElementById('planReflection');input.value='Released plan writing';input.dispatchEvent(new w.Event('input',{bubbles:true}));
+  const disable=new w.CustomEvent('beta-before-disable',{cancelable:true});assert.equal(d.dispatchEvent(disable),true);d.dispatchEvent(new w.CustomEvent('beta-access-changed'));await tick();
+  assert.equal(d.getElementById('planReflection'),input);assert.equal(input.value,'Released plan writing');assert.equal(controller.store.entry('mark-v1',1).reflection,input.value);
+ });
+});

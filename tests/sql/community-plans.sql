@@ -5,8 +5,9 @@ insert into auth.users(id,email) values
 ('00000000-0000-4000-8000-000000000183','community-two@example.test'),
 ('00000000-0000-4000-8000-000000000184','community-outsider@example.test'),
 ('00000000-0000-4000-8000-000000000185','community-nonbeta@example.test');
-insert into beta_private.testers(user_id) select id from auth.users where email in ('community-admin@example.test','community-one@example.test','community-two@example.test','community-outsider@example.test');
 insert into beta_private.owners(user_id) values('00000000-0000-4000-8000-000000000181');
+-- Place the disposable schedule after existing app-wide studies.
+select set_config('test.community_start',to_char(greatest(now()+interval '1 day',coalesce((select max(plans_private.community_release(r.id,v.session_count+1))+interval '1 day' from public.reading_plan_runs r join public.reading_plan_versions v on v.id=r.version_id where r.mode='community' and r.community_state='published' and not exists(select 1 from plans_private.invited_runs g where g.run_id=r.id)),now())) at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS'),true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000182',true);
 do $$begin
@@ -21,7 +22,7 @@ do $$declare d jsonb; published jsonb;begin
  begin perform public.community_plan('admin_draft_save',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','document',d,'revision',0));raise exception 'Stale draft accepted';exception when sqlstate 'PT409' then null;end;
  perform public.community_plan('admin_draft_save',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','document',d||'{"title":"Updated fixture study"}'::jsonb,'revision',1));
  if (public.community_plan('admin_draft_get','{"id":"00000000-0000-4000-8000-000000000191"}')#>>'{document,title}')<>'Updated fixture study' then raise exception 'Successful draft update lost content';end if;
- published:=public.community_plan('admin_publish',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','revision',2,'timezone','America/Los_Angeles','start_local',to_char((now() at time zone 'America/Los_Angeles')+interval '1 day','YYYY-MM-DD"T"HH24:MI:SS')));
+ published:=public.community_plan('admin_publish',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','revision',2,'timezone','America/Los_Angeles','start_local',current_setting('test.community_start')));
  perform set_config('test.community_run',published->>'id',true);
  if public.community_plan('admin_publish',jsonb_build_object('id','00000000-0000-4000-8000-000000000191','revision',1))<>published then raise exception 'Publish was not idempotent';end if;
 end;$$;
@@ -84,7 +85,8 @@ do $$declare r jsonb:=jsonb_build_object('run_id',current_setting('test.communit
 end;$$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000185',true);
 do $$begin
- begin perform public.community_plan('catalog');raise exception 'Nonbeta access';exception when insufficient_privilege then null;end;
+ perform public.community_plan('catalog');
+ begin perform public.community_plan('admin_list');raise exception 'Ordinary member got admin access';exception when insufficient_privilege then null;end;
 end;$$;
 reset role;
 
@@ -106,7 +108,7 @@ insert into beta_private.preferences(user_id,enabled) values('00000000-0000-4000
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000182',true);
 do $$begin
- begin perform public.community_plan('catalog');raise exception 'Preview-disabled RPC allowed';exception when insufficient_privilege then null;end;
+ perform public.community_plan('catalog');
 end;$$;
 reset role;
 delete from beta_private.preferences where user_id='00000000-0000-4000-8000-000000000182';

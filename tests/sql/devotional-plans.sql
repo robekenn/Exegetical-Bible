@@ -3,11 +3,9 @@ begin;
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000000171','devotionals-first@example.test'),
  ('00000000-0000-4000-8000-000000000172','devotionals-second@example.test');
-insert into beta_private.testers(user_id) values
- ('00000000-0000-4000-8000-000000000171'),('00000000-0000-4000-8000-000000000172');
 set local role anon;
 do $$begin
- if exists(select 1 from public.reading_plan_versions) then raise exception 'Beta catalog leaked';end if;
+ if exists(select 1 from public.reading_plan_versions) then raise exception 'Anonymous database catalog leaked';end if;
 end;$$;
 reset role;
 set local role authenticated;

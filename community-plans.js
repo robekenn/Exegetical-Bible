@@ -25,7 +25,7 @@ export function createCommunityPlans({account,esc,toast,openPassage,onRead,onSho
    if(!active||id!==epoch||owner!==account.getUser?.()?.id)return;
    if(response.error)throw Error(response.error.message);
    const info=response.data;
-   frame(`<header class="plans-heading"><div><p class="plan-kicker">YOU’RE INVITED</p><h1>${esc(info.title)}</h1><p>${esc(info.description)}</p></div></header><p>Led by ${esc(info.leader)} · ${Number(info.days)} days</p><p>${info.flexible?'Flexible pace · Every session is available from the start.':`Daily calendar · ${esc(communityDate(info.starts_at,info.timezone))} · ${esc(info.timezone)}`}</p><aside class="community-visibility">Your reflections stay private. Responses you choose to share are visible only to this invited group.</aside>${!owner?button('Sign in or create an account','invite-signin','class="plan-primary"'):!canUse()?'<p>Plans beta access is required to join this group.</p>':button('Join group →','invite-join','class="plan-primary"')}`);return;
+   frame(`<header class="plans-heading"><div><p class="plan-kicker">YOU’RE INVITED</p><h1>${esc(info.title)}</h1><p>${esc(info.description)}</p></div></header><p>Led by ${esc(info.leader)} · ${Number(info.days)} days</p><p>${info.flexible?'Flexible pace · Every session is available from the start.':`Daily calendar · ${esc(communityDate(info.starts_at,info.timezone))} · ${esc(info.timezone)}`}</p><aside class="community-visibility">Your reflections stay private. Responses you choose to share are visible only to this invited group.</aside>${!owner?button('Sign in or create an account','invite-signin','class="plan-primary"'):!canUse()?'<p>This study is currently unavailable.</p>':button('Join group →','invite-join','class="plan-primary"')}`);return;
   }
   if(!account.getUser?.()?.id){frame('<header class="plans-heading"><h1>Grow together.</h1><p>Sign in to join scheduled studies and reflect with the community.</p></header>');return;}
   if(view.type==='catalog'){stop();onBack();return;
@@ -230,7 +230,7 @@ export function createCommunityPlans({account,esc,toast,openPassage,onRead,onSho
   try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k?.startsWith(`exegetical-user-${owner}-community-`)&&k!==`exegetical-user-${owner}-community-editor`){const value=JSON.parse(storage.getItem(k));if(value?.text?.trim()){unsent=true;break;}}}}catch{}
   if(unsent&&!win.confirm('You have unsent community-study drafts on this device. Signing out removes this account’s device copies. Cancel to save or share them first.'))event.preventDefault();
  });
- doc.addEventListener('study-auth-changed',clear);doc.addEventListener('beta-access-changed',clear);
+ doc.addEventListener('study-auth-changed',clear);
  doc.addEventListener('study-before-navigate',event=>{if(!reading||!canUse()||withinPassage(reading.passage,event.detail))return;event.preventDefault();if(event.detail.source==='preferences')return;resume();});
  async function resume(){reading=null;onReadingChange();const id=epoch;
   if(stage===flow.length-1){if(!data.archived&&!await savePrivate(true))return;if(!current(id))return;forget('stage');view={type:'overview',run:view.run};}
