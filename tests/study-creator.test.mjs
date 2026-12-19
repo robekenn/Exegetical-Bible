@@ -20,12 +20,12 @@ test('text-only sessions work and malformed references, rights and ambiguous pri
  const changes=[x=>x.sessions[0].blocks[0].text='',x=>x.rights_approved=false,x=>x.sourceUrl='javascript:alert(1)',x=>{x.origin='reused';x.permission='';},x=>{const b=creatorBlock('reading',uuid);b.text='Mark 17';x.sessions[0].blocks=[b];},x=>{x.sessions[0].blocks=[creatorBlock('reflection',uuid),creatorBlock('reflection',uuid)];}];
  for(const change of changes){const x=structuredClone(d);change(x);assert.throws(()=>prepareCreatorStudy(x));}
 });
-function harness(){
+function harness({listing={}}={}){
  const dom=new JSDOM('<main id="surface"></main>',{url:'https://example.test'}),w=dom.window,root=w.document.querySelector('main');w.confirm=()=>true;w.prompt=()=> 'Fixture report.';
  let user={id:'first'},drafts=new Map(),versions=new Map(),conflict=false,pending=null;const calls=[],messages=[];
  const client={auth:{getSession:async()=>({data:{session:{user,access_token:'fixture'}}})},rpc(name,{p_action:a,p_data:d}){
   calls.push([a,structuredClone(d)]);const perform=async()=>{
-   if(a==='creator_list')return {data:{admin:false,drafts:[...drafts.values()].map(x=>({...x,title:x.document.title})),studies:[],catalog:[]}};
+   if(a==='creator_list')return {data:{admin:false,drafts:[...drafts.values()].map(x=>({...x,title:x.document.title})),studies:[],catalog:[],...listing}};
    if(a==='creator_save'){
     if(pending)await pending;
     if(conflict){conflict=false;return {error:{message:'Another device changed this draft',code:'PT409'}};}
@@ -61,5 +61,25 @@ test('device recovery survives navigation and account changes do not render an o
 test('draft conflicts preserve local writing and support deliberate resolution against account copy',async()=>{
  const h=harness();try{
   h.recover(documentFixture());await h.mount();await h.click('recover');await h.click('save');const row=[...h.drafts.values()][0];row.document.title='Other device';row.revision=2;h.field('creatorTitle','My unsynced title');h.conflict();await h.click('save');assert.match(h.root.textContent,/device draft is safe/);assert.equal(h.root.querySelector('#creatorTitle').value,'My unsynced title');await h.click('compare');assert.match(h.root.querySelector('pre').textContent,/Other device/);await h.click('keep-device');assert.equal(h.drafts.get(row.id).document.title,'My unsynced title');assert.equal(h.calls.filter(([a])=>a==='creator_save').at(-1)[1].revision,2);
+ }finally{h.close();}
+});
+
+test('study library separates private drafts from published versions and escapes displayed content',async()=>{
+ const h=harness({listing:{studies:[{title:'Published <img src=x>',version:'1',review_status:'private',version_id:'published-v1',review_note:'<script>fixture</script>'}],catalog:[{title:'Creator <svg>',author:'Author <img>',version_id:'catalog-v1'}]}});
+ try{
+  const document=documentFixture();document.title='<img src=x onerror=alert(1)>';h.drafts.set('private-draft',{id:'private-draft',revision:1,document});h.drafts.set('published-draft',{id:'published-draft',revision:1,document,published_version:'published-v1'});
+  await h.mount();const sections=[...h.root.querySelectorAll('.creator-library-section')];assert.equal(sections.length,3);assert.deepEqual(sections.map(s=>s.querySelector('.creator-library-count').textContent),['1','1','1']);
+  assert.equal(h.root.querySelectorAll('[data-create="draft"]').length,1);assert.equal(h.root.querySelector('[data-create="draft"]').dataset.id,'private-draft');
+  assert.equal(h.root.querySelectorAll('img,svg,script').length,0);assert.match(h.root.textContent,/Author <img>/);assert.match(h.root.textContent,/Group-only/);
+  assert.equal(h.root.querySelector('[data-version="published-v1"]').dataset.create,'detail');assert.equal(h.root.querySelector('[data-version="catalog-v1"]').dataset.create,'detail');
+  await h.click('draft');assert.equal(h.root.querySelector('#creatorTitle').value,document.title);
+ }finally{h.close();}
+});
+test('empty study library keeps optional admin and recovery actions in one accessible group',async()=>{
+ const h=harness({listing:{admin:true}});try{
+  h.recover(documentFixture());await h.mount();const actions=h.root.querySelector('[role="group"][aria-label="Study actions"]');
+  assert.deepEqual([...actions.querySelectorAll('button')].map(b=>b.dataset.create),['new','recover','queue']);assert.equal(h.root.querySelectorAll('.creator-library-empty').length,3);
+  assert.deepEqual([...h.root.querySelectorAll('.creator-library-count')].map(el=>el.textContent),['0','0','0']);
+  await h.click('recover');assert.equal(h.root.querySelector('#creatorTitle').value,'Fixture study');
  }finally{h.close();}
 });
