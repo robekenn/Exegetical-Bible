@@ -180,7 +180,7 @@
 .creator-shell section{margin-block:22px}.creator-shell h2{margin-top:30px;font-size:25px}.creator-shell h3{font-size:21px}
 .creator-actions,.creator-tabs{display:flex;align-items:stretch;flex-wrap:wrap;gap:0;background:var(--soft);border-radius:10px;overflow:hidden;width:fit-content;max-width:100%}
 .creator-actions>button,.creator-tabs>button{position:relative;padding:10px 16px;border:0;border-radius:0;background:transparent;color:var(--ink);min-height:44px}
-.creator-actions>button+button:before,.creator-tabs>button+button:before{content:'';position:absolute;inset:22% auto 22% 0;width:1px;background:var(--line)}
+.creator-actions>button+button:before,.creator-tabs>button+button:before{content:'';position:absolute;inset:15% auto 15% 0;width:1px;background:color-mix(in srgb,var(--accent) 25%,var(--line));pointer-events:none}
 .creator-actions>button:hover,.creator-tabs>button:hover{background:var(--paper)}
 .creator-tabs{width:100%;margin:22px 0}.creator-tabs>button{flex:1;color:var(--muted)}.creator-tabs [aria-pressed=true]{background:var(--paper);color:var(--accent);font-weight:600}
 .creator-fields label,.creator-block>label,.creator-rights>label{display:block;margin:18px 0 7px;font-size:13px;color:var(--muted)}
