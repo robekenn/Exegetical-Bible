@@ -28,18 +28,18 @@ do $$declare run uuid; result jsonb; d jsonb;begin
  perform set_config('test.release_invite',public.community_plan('group_manage','{"run_id":"00000000-0000-4000-8000-000000000721"}')->>'token',true);
 end;$$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000702',true);
-do $$declare version text:=current_setting('test.release_version');begin
+do $$declare version_key text:=current_setting('test.release_version');begin
  if exists(select 1 from public.reading_plan_runs where id=current_setting('test.release_run')::uuid) then raise exception 'Another member can read private run';end if;
  if exists(select 1 from public.reading_plan_progress where run_id=current_setting('test.release_run')::uuid) then raise exception 'Another member can read private writing';end if;
- if exists(select 1 from public.reading_plan_versions where id=version) then raise exception 'Private creator study leaked';end if;
+ if exists(select 1 from public.reading_plan_versions where id=version_key) then raise exception 'Private creator study leaked';end if;
  begin perform public.community_plan('creator_draft','{"id":"00000000-0000-4000-8000-000000000711"}');raise exception 'Another member can read private draft';exception when insufficient_privilege then null;end;
- begin perform public.community_plan('creator_detail',jsonb_build_object('version_id',version));raise exception 'Private study readable without invitation';exception when insufficient_privilege then null;end;
+ begin perform public.community_plan('creator_detail',jsonb_build_object('version_id',version_key));raise exception 'Private study readable without invitation';exception when insufficient_privilege then null;end;
  begin perform public.community_plan('overview','{"run_id":"00000000-0000-4000-8000-000000000721"}');raise exception 'Private group readable without invitation';exception when insufficient_privilege then null;end;
  perform public.quit_personal_reading_plan(current_setting('test.release_run')::uuid,0);
  perform public.community_plan('group_join',jsonb_build_object('token',current_setting('test.release_invite')));
  perform public.community_plan('day','{"run_id":"00000000-0000-4000-8000-000000000721","day":1}');
  perform public.community_plan('private_save','{"run_id":"00000000-0000-4000-8000-000000000721","day":1,"reflection":"Invited reader private writing","completed":false,"revision":0}');
- if not exists(select 1 from public.reading_plan_versions where id=version) then raise exception 'Invited reader cannot read pinned version';end if;
+ if not exists(select 1 from public.reading_plan_versions where id=version_key) then raise exception 'Invited reader cannot read pinned version';end if;
 end;$$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000701',true);
 do $$begin
@@ -50,7 +50,8 @@ do $$begin
 end;$$;
 set local role anon;
 do $$begin
- if exists(select 1 from public.reading_plan_versions) or exists(select 1 from public.reading_plan_progress) then raise exception 'Anonymous database access granted';end if;
+ if exists(select 1 from public.reading_plan_versions) then raise exception 'Anonymous database catalog access granted';end if;
+ begin perform 1 from public.reading_plan_progress;raise exception 'Anonymous private progress access granted';exception when insufficient_privilege then null;end;
  begin perform public.community_plan('creator_list');raise exception 'Anonymous creator access';exception when insufficient_privilege then null;end;
 end;$$;
 reset role;
