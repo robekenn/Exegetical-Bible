@@ -18,7 +18,7 @@ export function createReaderFetch({request,localOrigin,fetchLocal,ResponseClass=
    if(result.url&&new URL(result.url).origin!==API_ORIGIN)throw Error('Unexpected reader API redirect.');
    let data=result.data;
    if(typeof data==='string'){try{data=JSON.parse(data);}catch{throw Error('The reader service returned an invalid response. Try again.');}}
-   if(url.pathname==='/api/config'){const valid=accounts&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(data?.supabaseUrl)&&typeof data?.supabaseKey==='string';data={esvEnabled:data?.esvEnabled===true,supabaseUrl:valid?data.supabaseUrl:null,supabaseKey:valid?data.supabaseKey:null,nativeEmailOnly:true};}
+   if(url.pathname==='/api/config'){const valid=accounts&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(data?.supabaseUrl)&&typeof data?.supabaseKey==='string';data={esvEnabled:data?.esvEnabled===true,supabaseUrl:valid?data.supabaseUrl:null,supabaseKey:valid?data.supabaseKey:null,nativeEmailOnly:!accounts};}
    return new ResponseClass(JSON.stringify(data),{status:result.status,headers:{'Content-Type':'application/json'}});
   }finally{if(abort)signal.removeEventListener('abort',abort);}
  };

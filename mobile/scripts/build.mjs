@@ -25,4 +25,4 @@ await build({entryPoints:[fileURLToPath(new URL('src/reader.js',root))],outfile:
 // Keep the original bridge diagnostic available for troubleshooting.
 await mkdir(new URL('diagnostics/',out));for(const file of ['index.html','shell.css'])await copyFile(new URL('src/'+file,root),new URL('diagnostics/'+file,out));
 await build({entryPoints:[fileURLToPath(new URL('src/shell.js',root))],outfile:fileURLToPath(new URL('diagnostics/shell.js',out)),bundle:true,format:'esm',platform:'browser',target:'es2022'});
-console.log('Built the bundled native reader with secure email accounts in mobile/www. Website source unchanged.');
+console.log('Built the bundled native reader with secure email and Google accounts in mobile/www. Website source unchanged.');

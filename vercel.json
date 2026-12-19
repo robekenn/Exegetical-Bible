@@ -53,7 +53,10 @@
       "feature/capacitor-reader": false,
       "fix/capacitor-safe-area": false,
       "feature/capacitor-accounts": false,
-      "fix/study-action-dividers": false
+      "fix/study-action-dividers": false,
+      "feature/capacitor-google-auth": false,
+      "fix/capacitor-google-visibility": false,
+      "improve/my-studies-layout": false
     }
   }
 }

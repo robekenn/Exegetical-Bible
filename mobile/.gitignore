@@ -11,3 +11,6 @@ www/
 *.jks
 *.p12
 *.mobileprovision
+
+*.google-auth-backup
+**/__pycache__/
