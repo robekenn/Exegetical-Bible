@@ -22,7 +22,7 @@
     "nodemailer": "^10.6.1",
     "parse5": "^8.1.0",
     "postgres": "^4.1.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "jsdom": "^31.0.1"
