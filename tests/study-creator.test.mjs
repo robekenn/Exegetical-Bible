@@ -169,3 +169,25 @@ test('cancelling a drag stops the pending autoscroll frame',async()=>{
   h.w.document.dispatchEvent(new h.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));assert.equal(cancelled,scheduled);assert.equal(h.w.document.querySelector('.creator-drag-ghost'),null);
  }finally{h.close();}
 });
+
+test('Details retains collapsed source fields and opens them when validation needs attention',async()=>{
+ const h=harness();try{
+  const d=documentFixture();d.sourceUrl='http://example.test/source';d.permission='Permission fixture.';h.recover(d);await h.mount();await h.click('recover');
+  assert.equal(h.root.querySelectorAll('.creator-detail-card').length,2);const sources=h.root.querySelector('.creator-rights');sources.open=false;
+  await h.click('tab','[data-tab="preview"]');assert.equal(h.root.querySelector('.creator-rights').open,true);assert.equal(h.w.document.activeElement.id,'creatorSource');
+  h.field('creatorSource','https://example.test/source');await h.click('save');const saved=h.calls.filter(([a])=>a==='creator_save').at(-1)[1].document;assert.equal(saved.permission,d.permission);assert.equal(saved.sourceUrl,'https://example.test/source');
+  await h.click('tab','[data-tab="sessions"]');await h.click('tab','[data-tab="overview"]');assert.equal(h.root.querySelector('#creatorPermission').value,d.permission);
+ }finally{h.close();}
+});
+
+test('participant preview preserves step order, privacy, attribution and tab navigation',async()=>{
+ const h=harness();try{
+  const d=documentFixture(),discussion=creatorBlock('discussion',uuid);discussion.text='Discussion <img src=x>?';d.sessions[0].blocks.push(discussion);d.sourceUrl='https://example.test/source';d.permission='Permission <script>fixture</script>';d.sessions[0].credits='Session attribution';h.recover(d);await h.mount();await h.click('recover');await h.click('tab','[data-tab="preview"]');
+  assert.equal(h.root.querySelector('[data-tab="preview"]').getAttribute('aria-pressed'),'true');assert.equal(h.root.querySelectorAll('.creator-preview-session').length,1);
+  assert.deepEqual([...h.root.querySelectorAll('.creator-preview-step h3')].map(el=>el.textContent),['Bible reading','Bible reading','Private reflection','Group discussion']);
+  assert.match(h.root.querySelector('.creator-preview').textContent,/Private reflection/);assert.match(h.root.querySelector('.creator-preview').textContent,/Shared only if a participant chooses to post/);assert.match(h.root.querySelector('.creator-preview').textContent,/Session attribution/);
+  const credits=h.root.querySelector('.creator-preview-credits');assert.match(credits.textContent,/Permission <script>fixture/);assert.equal(credits.querySelector('a').href,d.sourceUrl);assert.equal(h.root.querySelector('script,img'),null);
+  await h.click('tab','[data-tab="overview"]');assert.equal(h.root.querySelector('#creatorTitle').value,d.title);await h.click('tab','[data-tab="preview"]');await h.click('publish');
+  assert.equal(h.root.querySelector('.creator-tabs'),null);assert.ok(h.root.querySelector('[data-create="group"]'));assert.ok(h.root.querySelector('[data-create="copy"]'));assert.ok(h.root.querySelector('[data-create="submit-review"]'));assert.ok(h.root.querySelector('[data-create="withdraw"]'));assert.equal(h.root.querySelector('[data-create="report"]'),null);
+ }finally{h.close();}
+});
