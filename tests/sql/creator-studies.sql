@@ -5,7 +5,6 @@ insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000000602','creator-member@example.test'),
  ('00000000-0000-4000-8000-000000000603','creator-outsider@example.test'),
  ('00000000-0000-4000-8000-000000000604','creator-admin@example.test');
-insert into beta_private.testers(user_id) select id from auth.users where email like 'creator-%@example.test';
 insert into moderation.admins(user_id) values('00000000-0000-4000-8000-000000000604');
 select set_config('test.creator_start',to_char(greatest(now()+interval '1 day',coalesce((select max(plans_private.community_release(r.id,v.session_count+1))+interval '1 day' from public.reading_plan_runs r join public.reading_plan_versions v on v.id=r.version_id where r.mode='community' and r.community_state='published' and not exists(select 1 from plans_private.invited_runs where run_id=r.id)),now())) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS'),true);
 set local role authenticated;

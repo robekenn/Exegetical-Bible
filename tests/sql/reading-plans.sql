@@ -4,7 +4,6 @@ insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000000131','plans-first@example.test'),
  ('00000000-0000-4000-8000-000000000132','plans-second@example.test'),
  ('00000000-0000-4000-8000-000000000133','plans-third@example.test');
-insert into beta_private.testers(user_id) values ('00000000-0000-4000-8000-000000000131'),('00000000-0000-4000-8000-000000000132'),('00000000-0000-4000-8000-000000000133');
 insert into public.reading_plan_studies(id,author_id) values('private-draft','00000000-0000-4000-8000-000000000131');
 insert into public.reading_plan_versions(id,study_id,version,content,session_count) values('private-draft-v1','private-draft',1,'{}',1),('mark-draft-v2','mark',2,'{}',1);
 insert into public.reading_plan_runs(id,version_id,owner_id,mode,starts_at,timezone) values
@@ -94,11 +93,10 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000133',true);
 select set_config('plans_test.third_run',(select id::text from public.start_personal_reading_plan('mark-v1')),true);
 reset role;
-delete from beta_private.testers where user_id='00000000-0000-4000-8000-000000000133';
 set local role authenticated;
 do $$begin
  perform public.quit_personal_reading_plan(current_setting('plans_test.third_run')::uuid,0);
 end;$$;
 reset role;
-do $$begin if not exists(select 1 from public.reading_plan_runs where id=current_setting('plans_test.third_run')::uuid) then raise exception 'Non-beta account deleted run';end if;end;$$;
+do $$begin if exists(select 1 from public.reading_plan_runs where id=current_setting('plans_test.third_run')::uuid) then raise exception 'Ordinary account could not quit own run';end if;end;$$;
 rollback;

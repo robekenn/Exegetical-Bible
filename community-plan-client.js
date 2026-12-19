@@ -2,18 +2,18 @@ export function communityRequest(account,{canUse=()=>true,timeout=12000}={}){
  return async(action,data={})=>{
   const owner=account.getUser?.()?.id,client=account.getClient?.();
   if(!owner||!client)throw Error('Sign in to join a community study.');
-  if(!canUse())throw Error('Plans beta previews are unavailable.');
+  if(!canUse())throw Error('Plans are currently unavailable.');
   let timer;const controller=new AbortController();
   const changed=()=>account.getUser?.()?.id!==owner||!canUse();
   async function perform(){
    // Pin the bearer token to this operation's owner. A shared client's automatic
    // token lookup must not send an old account's draft under a newly signed-in user.
    const {data:auth,error}=await client.auth.getSession();
-   if(error||auth?.session?.user?.id!==owner||changed()||controller.signal.aborted)throw Error('Your account or preview access changed. Reopen Plans.');
+   if(error||auth?.session?.user?.id!==owner||changed()||controller.signal.aborted)throw Error('Your account or study access changed. Reopen Plans.');
    const query=client.rpc('community_plan',{p_action:action,p_data:data});
    query.setHeader('Authorization','Bearer '+auth.session.access_token);
    const result=await query.abortSignal(controller.signal);
-   if(changed())throw Error('Your account or preview access changed. Reopen Plans.');
+   if(changed())throw Error('Your account or study access changed. Reopen Plans.');
    if(result.error)throw Object.assign(Error(result.error.message),{code:result.error.code});
    return result.data;
   }

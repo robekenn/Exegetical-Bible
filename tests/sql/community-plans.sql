@@ -5,7 +5,6 @@ insert into auth.users(id,email) values
 ('00000000-0000-4000-8000-000000000183','community-two@example.test'),
 ('00000000-0000-4000-8000-000000000184','community-outsider@example.test'),
 ('00000000-0000-4000-8000-000000000185','community-nonbeta@example.test');
-insert into beta_private.testers(user_id) select id from auth.users where email in ('community-admin@example.test','community-one@example.test','community-two@example.test','community-outsider@example.test');
 insert into beta_private.owners(user_id) values('00000000-0000-4000-8000-000000000181');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000182',true);
@@ -84,7 +83,8 @@ do $$declare r jsonb:=jsonb_build_object('run_id',current_setting('test.communit
 end;$$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000185',true);
 do $$begin
- begin perform public.community_plan('catalog');raise exception 'Nonbeta access';exception when insufficient_privilege then null;end;
+ perform public.community_plan('catalog');
+ begin perform public.community_plan('admin_list');raise exception 'Ordinary member got admin access';exception when insufficient_privilege then null;end;
 end;$$;
 reset role;
 
@@ -106,7 +106,7 @@ insert into beta_private.preferences(user_id,enabled) values('00000000-0000-4000
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000182',true);
 do $$begin
- begin perform public.community_plan('catalog');raise exception 'Preview-disabled RPC allowed';exception when insufficient_privilege then null;end;
+ perform public.community_plan('catalog');
 end;$$;
 reset role;
 delete from beta_private.preferences where user_id='00000000-0000-4000-8000-000000000182';

@@ -217,9 +217,8 @@ export function createStudyCreator({account,esc,toast,onExit,onGroup,onOfficial,
  }
  function dispose(){cancelDrag();collect();if(draft)persist();active=false;epoch++;root=null;}
  const clear=()=>{cancelDrag();active=false;epoch++;root?.replaceChildren();root=null;draft=null;detail=null;listing=null;owner=null;};
- doc.addEventListener('study-auth-changed',clear);doc.addEventListener('beta-access-changed',clear);
+ doc.addEventListener('study-auth-changed',clear);
  win.addEventListener('beforeunload',event=>{if(active&&dirty){event.preventDefault();event.returnValue='';}});
- doc.addEventListener('beta-before-disable',event=>{if(active&&dirty){event.preventDefault();toast('Save your study draft before turning previews off.');}});
  doc.addEventListener('study-before-signout',event=>{if(active&&dirty&&!win.confirm('This study draft has unsynced edits. Cancel to save it before signing out, or OK to discard this device’s unsynced copy.'))event.preventDefault();});
  return {mount(surface){root=surface;owner=account.getUser?.()?.id;active=true;void list().catch(error=>{if(active)frame(`<h1>My studies</h1><p role="alert">${esc(error.message)}</p>${button('Retry','list')}`);});},dispose};
 }

@@ -24,9 +24,11 @@ Run `npm run check` and `npm run build`. Apply the foundation and lookup-index m
 
 Check desktop and phone: open Plans, explore a plan, start it, write a reflection, open Scripture, return to the plan, complete a session, reload, filter in-progress/completed plans, and revisit a completed session. Verify a second-device account sees saved work, and an unrelated account cannot read it.
 
-## Beta access
+## General availability
 
-Plans is currently gated by the Beta tester role or admin/owner eligibility. My account offers a server-persisted preview toggle. Public and regular authenticated accounts cannot read or write Plans tables; restrictive policies apply even if the navigation is bypassed. Existing progress is preserved when previews are off. Apply `db/beta-access.sql` after the Plans foundation; `npm run db:migrate` provisions it when absent. The SQL fixtures now require this gate. Beta testers receive no moderation permissions.
+Plans, invited groups, and the study creator are available to everyone. Signed-out readers can follow personal plans with browser-local progress; an account is required for cloud sync, group participation, and creating studies. Beta preferences no longer affect Plans navigation or active work.
+
+Apply `db/plans-general-release.sql` after the existing creator/group migrations and before deploying the released frontend. `npm run db:migrate` applies it last. It removes only the Plans beta policies and beta predicates in the five Plans helpers; ownership, membership, release calendars, private creator definitions, and admin review remain enforced. Anonymous database access stays denied. Beta roles and preferences remain available for future experimental features and do not grant moderation powers. `tests/sql/plans-general-release.sql` verifies regular-account access, preview opt-outs, private drafts and writing, invitation requirements, admin denial, and anonymous denial in a rolled-back transaction.
 
 ## Quitting personal plans
 
@@ -69,7 +71,7 @@ Each devotional day defaults to Devotional → its source Scripture reference(s)
 
 Apply `20261130214016_devotional_library_and_full_psalms.sql` before deploying the frontend. It adds six published version definitions and 305 sessions without altering earlier published versions or any user data. The provisioning script applies the same migration; replay validates existing published metadata and skips it. Regenerate with `node scripts/seed-devotional-plans.mjs supabase/migrations/20261130214016_devotional_library_and_full_psalms.sql`. Existing beta access and owner-only progress rules apply without permission changes.
 
-`tests/devotional-plans.test.mjs` checks the full catalog, source links, opening quotations, old-version compatibility, real UI transitions and long-list navigation. `tests/sql/devotional-plans.sql` verifies all five starts and saves, Psalm 150, rejection of day 151, the beta gate, and private-data isolation with disposable accounts in a rolled-back transaction. The seed was also replayed in a rolled-back transaction to verify idempotence.
+`tests/devotional-plans.test.mjs` checks the full catalog, source links, opening quotations, old-version compatibility, real UI transitions and long-list navigation. `tests/sql/devotional-plans.sql` verifies all five starts and saves, Psalm 150, rejection of day 151, general availability and private-data isolation with disposable accounts in a rolled-back transaction. The seed was also replayed in a rolled-back transaction to verify idempotence.
 
 ## Scheduled community studies (roadmap steps 3–4)
 
@@ -85,9 +87,9 @@ Discussion and reply pages contain 20 items. Authors can edit their own text and
 
 Voluntary Leave requires a clear confirmation and deletes that participant's progress, private reflections, shared posts and replies in this run, including replies below their removed root posts. Device drafts for that run are cleared. The membership retains a voluntary-leave marker so the participant can join again with fresh progress. Moderator removal uses a different marker and cannot be bypassed by Join. Personal-plan quitting retains its existing behavior.
 
-Apply `20261201230443_community_study_publishing_and_discussion.sql` before the frontend. `npm run db:migrate` also applies it. All new privileged orchestration lives in `plans_private`, checks `auth.uid()`, current-session validity, beta eligibility and role/membership on each call, and is reached through the invoker-only `public.community_plan` wrapper. Anonymous execute is revoked. Drafts, reports and audit tables have RLS and no direct client grants. Normal personal/group policies and immutable versions remain intact.
+Apply `20261201230443_community_study_publishing_and_discussion.sql` before the frontend. `npm run db:migrate` also applies it. All new privileged orchestration lives in `plans_private`, checks `auth.uid()`, current-session validity and role/membership on each call, and is reached through the invoker-only `public.community_plan` wrapper. Anonymous execute is revoked. Drafts, reports and audit tables have RLS and no direct client grants. Normal personal/group policies and immutable versions remain intact.
 
-`tests/community-plans.test.mjs` exercises the real participant/editor DOM flow, private/shared separation, retry IDs, draft restoration, account switching, conflict choices, validation and escaping. `tests/sql/community-plans.sql`, inside a controlled transaction after the migration, checks publication, enrollment, release locks, private isolation, direct RLS, blocks, moderator permissions, leaving/rejoining, disabled previews, anonymous denial, archive writes and both DST boundaries. Always roll back fixtures. Before public launch, Kenneth still chooses/reviews the actual study and launch date; publishing sends no unsolicited notifications.
+`tests/community-plans.test.mjs` exercises the real participant/editor DOM flow, private/shared separation, retry IDs, draft restoration, account switching, conflict choices, validation and escaping. `tests/sql/community-plans.sql`, inside a controlled transaction after the migration, checks publication, enrollment, release locks, private isolation, direct RLS, blocks, moderator permissions, leaving/rejoining, access with previews disabled, anonymous denial, archive writes and both DST boundaries. Always roll back fixtures. Before public launch, Kenneth still chooses/reviews the actual study and launch date; publishing sends no unsolicited notifications.
 
 
 ## Invited group studies (step 5)

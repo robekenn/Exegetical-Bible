@@ -4,13 +4,13 @@ import {planCatalog,findPlan,planProgress,progressKey} from './plan-catalog.js';
 import {createPlanStore} from './plan-store.js';
 import {sessionFlow,withinPassage} from './plan-flow.js';
 
-export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=document,win=window,storage=localStorage,canPreview=()=>true,getCurrentPassage=()=>null,publicReflectionRenderer=null}){
+export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=document,win=window,storage=localStorage,getCurrentPassage=()=>null,publicReflectionRenderer=null}){
  const $=id=>doc.getElementById(id),page=$('plansPage'),workspace=doc.querySelector('.workspace');
  let view={type:'catalog'},filter='all',kind='all',reading=null,opening=false,flowRequest=0,restoring=0,stepCleanup=null,transitioning=false;
- const store=createPlanStore({account,storage,canUse:canPreview,onChange:refresh,online:()=>win.navigator.onLine!==false});
+ const store=createPlanStore({account,storage,onChange:refresh,online:()=>win.navigator.onLine!==false});
  const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 8h8M8 12h6M8 16h4"/></svg>';
- const community=createCommunityPlans({account,esc,toast,openPassage,doc,win,storage,canUse:canPreview,onRead:showReader,onReadingChange:updateReaderBar,onShow:(extra={})=>open({type:'community',...extra}),onBack:()=>{view={type:'catalog'};render(true);}});
- const creator=createStudyCreator({account,esc,toast,doc,win,storage,canUse:canPreview,onExit:()=>open({type:'catalog'}),onGroup:plan=>community.startGroup(plan),onOfficial:plan=>community.startOfficial(plan)});
+ const community=createCommunityPlans({account,esc,toast,openPassage,doc,win,storage,onRead:showReader,onReadingChange:updateReaderBar,onShow:(extra={})=>open({type:'community',...extra}),onBack:()=>{view={type:'catalog'};render(true);}});
+ const creator=createStudyCreator({account,esc,toast,doc,win,storage,onExit:()=>open({type:'catalog'}),onGroup:plan=>community.startGroup(plan),onOfficial:plan=>community.startOfficial(plan)});
  const button=(label,action,extra='')=>`<button type="button" data-plan-action="${action}" ${extra}>${label}</button>`;
  function progress(plan){return planProgress(plan,store.state.entries);}
  function active(plan){return Boolean(store.state.runs[plan.versionId]&&store.state.runs[plan.versionId].active!==false&&!progress(plan).finished);}
@@ -71,13 +71,13 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  function pauseFlow(){
   flowRequest++;opening=false;
   const context=reading||(view.type==='session'?view:null);reading=null;
-  if(context&&store.state.runs[context.versionId]?.cursor&&!store.state.loading&&canPreview())store.setCursor(context.versionId,context.session,steps(findPlan(context.versionId),context.session)[context.step??0].id,false);
+  if(context&&store.state.runs[context.versionId]?.cursor&&!store.state.loading)store.setCursor(context.versionId,context.session,steps(findPlan(context.versionId),context.session)[context.step??0].id,false);
   updateReaderBar();
  }
  async function enterStep(plan,number,index){
   const flow=steps(plan,number),step=flow[index];if(!step)throw Error('This study step is unavailable.');
   const request=++flowRequest,run=store.state.runs[plan.versionId];
-  if(!run||!canPreview())return;
+  if(!run)return;
   reading=null;opening=step.type==='passage';view={type:'session',versionId:plan.versionId,session:number,step:index};
   transitioning=true;
   try{for(const other of Object.values(store.state.runs))if(other.cursor?.active&&(other.versionId!==plan.versionId||other.cursor.session!==number))store.setCursor(other.versionId,other.cursor.session,other.cursor.stepId,false);
@@ -86,7 +86,7 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
   if(step.type!=='passage')return;
   try{
    const opened=await openPassage(step.passage);
-   if(request!==flowRequest||store.state.runs[plan.versionId]!==run||!canPreview())return;
+   if(request!==flowRequest||store.state.runs[plan.versionId]!==run)return;
    opening=false;
    if(opened===false){render();return;}
    reading={versionId:plan.versionId,session:number,step:index,passage:step.passage};showReader();win.scrollTo({top:0,behavior:'instant'});
@@ -100,7 +100,7 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  async function advanceStep(){
   const context=reading||(view.type==='session'?view:null);if(!context||opening)return;
   const plan=findPlan(context.versionId),flow=steps(plan,context.session),index=context.step??0;
-  if(!store.state.runs[plan.versionId]||!canPreview())return;
+  if(!store.state.runs[plan.versionId])return;
   if(index+1<flow.length){await enterStep(plan,context.session,index+1);return;}
   reading=null;flowRequest++;view={type:'day-finished',versionId:plan.versionId,session:context.session};
   transitioning=true;
@@ -110,7 +110,7 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  }
  async function loadPlans(){
   const request=++restoring,flowVersion=flowRequest;await store.load();
-  if(request!==restoring||flowVersion!==flowRequest||!canPreview()||store.state.loading||store.state.error)return;
+  if(request!==restoring||flowVersion!==flowRequest||store.state.loading||store.state.error)return;
   const current=getCurrentPassage();if(!current)return;
   try{for(const run of Object.values(store.state.runs)){
    if(!run.cursor?.active)continue;
@@ -186,7 +186,6 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
   doc.querySelectorAll('[data-mobile-view]').forEach(el=>{const selected=el.dataset.mobileView===(plans?'plans':'read');el.classList.toggle('active',selected);if(selected)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
  }
  function open(next=view){
-  if(!canPreview()&&!next.invitation)return toast('Beta previews are unavailable.');
   doc.dispatchEvent(new win.CustomEvent('close-mobile-study'));
   workspace.hidden=true;page.hidden=false;view=next;markNav(true);render(true);
  }
@@ -236,14 +235,12 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  $('mobileReadButton').addEventListener('click',()=>{if(opening)pauseFlow();showReader();},{capture:true});
  $('mobileStudyButton').addEventListener('click',()=>{if(opening)pauseFlow();showReader();},{capture:true});
  doc.addEventListener('study-before-signout',event=>{if(store.hasPending()&&!win.confirm('Your plan progress has not synced yet. Signing out removes this device’s unsynced copy. Cancel to keep it open and retry syncing, or OK to sign out.'))event.preventDefault();});
- doc.addEventListener('beta-before-disable',event=>{if(store.hasPending()){event.preventDefault();store.flush();toast('Wait for your plan changes to sync before turning previews off.');}});
- doc.addEventListener('beta-access-changed',()=>{flowRequest++;opening=false;reading=null;view={type:'catalog'};if(typeof stepCleanup==='function')stepCleanup();stepCleanup=null;page.replaceChildren();if(!canPreview())showReader();loadPlans();});
  doc.addEventListener('study-auth-changed',()=>{flowRequest++;opening=false;reading=null;view={type:'catalog'};if(typeof stepCleanup==='function')stepCleanup();stepCleanup=null;page.replaceChildren();loadPlans();});
  win.addEventListener('online',()=>store.refresh());
  doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible')store.refresh();});
  win.addEventListener('beforeunload',event=>{if(store.hasPending()){event.preventDefault();event.returnValue='';}});
  doc.addEventListener('study-before-navigate',event=>{
-  if(!reading||!page.hidden||!canPreview()||withinPassage(reading.passage,event.detail))return;
+  if(!reading||!page.hidden||withinPassage(reading.passage,event.detail))return;
   event.preventDefault();
   if(event.detail.source==='preferences')return;
   if($('modal')?.open)$('modal').close();
@@ -253,7 +250,6 @@ export function setupPlans({account,esc,toast,openPassage,getTranslation,doc=doc
  if(inviteParam&&/^[a-f0-9]{64}$/.test(inviteParam))try{storage.setItem('exegetical-plan-invitation',inviteParam);}catch{}
  const pendingInvitation=()=>{try{return storage.getItem('exegetical-plan-invitation');}catch{return inviteParam;}};
  function reopenInvitation(){const token=pendingInvitation();if(token)community.invitation(token);}
- doc.addEventListener('study-auth-changed',reopenInvitation);doc.addEventListener('beta-access-changed',reopenInvitation);
  if(pendingInvitation())reopenInvitation();
  loadPlans();
  return {open,showReader,store};
