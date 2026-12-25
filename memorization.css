@@ -4,8 +4,8 @@ dialog#modal:has(.memory-shell){width:min(960px,94vw);max-width:960px}
 @media(max-width:760px){dialog#modal:has(.memory-shell){width:100%;max-width:none}}
 
 /* A real input keeps phone keyboards and assistive technology working; words are the visible typing surface. */
-.memory-shell input.memory-keyboard-input{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.memory-shell input.memory-keyboard-input{position:absolute;inset:0 auto auto 0;width:2px;height:16px;min-height:0;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;line-height:1;outline:none;overflow:hidden;white-space:nowrap;pointer-events:none}
 .memory-type-prompt{cursor:text;color:var(--muted);font-size:13px!important}
-.memory-passage{cursor:text}.memory-shell:has(.memory-keyboard-input:focus) .memory-passage{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:3px}
+.memory-passage{position:relative;cursor:text}.memory-passage [data-memory-word]{border-bottom:2px solid transparent}.memory-passage .memory-hidden{border-bottom-color:var(--line)}
 .memory-passage .memory-current{border-bottom:2px solid var(--accent)}.memory-passage .memory-done{color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:4px}
 .memory-passage .memory-mistake{border-bottom-color:#b33c4a}.memory-shell:has([aria-invalid="true"]) #memoryFeedback{color:#b33c4a}
