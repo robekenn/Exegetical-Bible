@@ -1,3 +1,4 @@
+import {setupMemorization} from './memorization.js';
 import {setupBetaAccess} from './beta-access.js';
 import {setupPlans} from './plans.js';
 import {trackStudyActivity} from './activity.js';
@@ -1675,6 +1676,7 @@ async function start(){
  applyPreferences:applyAccountPreferences
  });
  if(account.config.esvEnabled&&!state.translations.some(t=>t.id==='ESV'))state.translations.unshift({id:'ESV',name:'English Standard Version',englishName:'English Standard Version',shortName:'ESV',language:'eng',languageEnglishName:'English'});
+ setupMemorization({account,api,modal,esc,reportView:reportBibleView,getCurrent:()=>({book:state.book,chapter:state.chapter,verse:activeRange()[0],endVerse:activeRange()[1],translation:state.translation})});
  setupBetaAccess({account,toast});
  setupPlans({account,esc,toast,getCurrentPassage:()=>({book:state.book,chapter:state.chapter,verse:state.verse}),getTranslation:()=>state.data?.translation?.shortName||state.translation,openPassage:async passage=>{
   const available=state.books.find(book=>book.id===passage.book);
