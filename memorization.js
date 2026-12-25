@@ -1,10 +1,10 @@
 import {parts,normalize,hiddenWord,checkAnswer,sections,practiceKey} from './memorization-model.js';
 import {createMemoryStore} from './memorization-store.js';
 export function setupMemorization({account,api,modal,esc,getCurrent,reportView=()=>{},doc=document,win=window,storage=localStorage}){
- const store=createMemoryStore({account,storage});let root,books=[],target,chapter,part=0,stage=1,passage=[],edition,attempt=0,hint=false,assisted=false,typed='',busy=false,epoch=0;
+ const store=createMemoryStore({account,storage});let practiceCleanup=()=>{};let root,books=[],target,chapter,part=0,stage=1,passage=[],edition,attempt=0,hint=false,assisted=false,typed='',busy=false,epoch=0;
  const alive=id=>id===epoch&&root?.isConnected;const flat=v=>typeof v==='string'?v:Array.isArray(v)?v.filter(x=>x?.noteId===undefined).map(flat).join(' '):v?.text??flat(v?.content||'');
  const btn=(label,action,extra='')=>`<button type="button" data-memory="${action}" ${extra}>${label}</button>`;
- function frame(html){if(!root?.isConnected)return;root.innerHTML=html+`<p class="memory-status" role="status">${esc(store.status)}</p>`;root.querySelectorAll('[data-memory]').forEach(b=>b.onclick=()=>{if(busy)return;busy=true;Promise.resolve(act(b)).catch(e=>notice(e.message)).finally(()=>busy=false);});}
+ function frame(html){practiceCleanup();practiceCleanup=()=>{};if(!root?.isConnected)return;root.innerHTML=html+`<p class="memory-status" role="status">${esc(store.status)}</p>`;root.querySelectorAll('[data-memory]').forEach(b=>b.onclick=()=>{if(busy)return;busy=true;Promise.resolve(act(b)).catch(e=>notice(e.message)).finally(()=>busy=false);});}
  function notice(message){const el=root?.querySelector('[role=status]');if(el)el.textContent=message;}
  function home(){target=null;frame(`<header class="memory-heading"><div><p class="plan-kicker">HIDE THE WORD IN YOUR HEART</p><h2>Scripture, remembered.</h2></div>${btn('+ Add passage','add','class="plan-primary"')}</header><div class="memory-library">${store.targets.map(t=>`<article><div><small>${esc(t.translation)} · ${t.scope==='book'?'Whole book':t.scope==='chapter'?'Whole chapter':'Verse selection'}</small><h3>${esc(t.name)}</h3><p>${Object.values(t.progress).filter(p=>p.complete).length} sections completed</p></div><div class="creator-actions">${btn('Practice →','practice',`data-id="${t.id}"`)}${store.conflicts.includes(t.id)?btn('Compare saved progress','compare',`data-id="${t.id}"`):''}${btn('Remove','remove',`data-id="${t.id}"`)}</div></article>`).join('')||'<div class="memory-empty"><h3>Start with a passage you love.</h3><p>Add a verse, a passage, a chapter, or a whole book.</p></div>'}</div><div class="creator-actions">${btn('Retry sync','retry')}</div>`);}
  function add(){const c=getCurrent();frame(`<header><h2>Add to memorize</h2></header><form id="memoryForm" class="creator-fields"><label for="memoryBook">Book</label><select id="memoryBook">${books.map(b=>`<option value="${b.id}" ${b.id===c.book?'selected':''}>${esc(b.name)}</option>`).join('')}</select><label for="memoryScope">Selection</label><select id="memoryScope"><option value="verses">Verse or passage</option><option value="chapter">Whole chapter</option><option value="book">Whole book</option></select><div class="creator-columns"><div><label for="memoryChapter">Chapter</label><input id="memoryChapter" type="number" min="1" max="999" required value="${c.chapter}"></div><div id="memoryVerseFields"><label for="memoryFirst">First verse</label><input id="memoryFirst" type="number" min="1" max="999" required value="${c.verse||1}"><label for="memoryLast">Last verse</label><input id="memoryLast" type="number" min="1" max="999" required value="${c.endVerse||c.verse||1}"></div></div><p class="muted">${esc(c.translation)} · Longer selections use five-verse sections.</p><div class="creator-actions"><button type="submit">Add passage</button>${btn('Cancel','home')}</div></form>`);
@@ -29,12 +29,24 @@ export function setupMemorization({account,api,modal,esc,getCurrent,reportView=(
     let prefix='';if(hidden&&stage===3&&count){let used=0;for(const char of Array.from(word.normalize('NFKC'))){const length=Array.from(normalize(char)).length;if(used+length>count)break;prefix+=char;used+=length;}}
     node.textContent=hidden?prefix+'•••':word;if(hidden&&!prefix)node.setAttribute('aria-label','Hidden word');else node.removeAttribute('aria-label');offset+=size;
    });
-   // Keep the native caret inside the current word's box. An offscreen input
-   // after a long passage makes browsers scroll the dialog to the wrong place.
-   const current=surface.querySelector('.memory-current')||surface.querySelector('[data-memory-word]:last-of-type');
-   if(current){const word=current.getBoundingClientRect(),box=surface.getBoundingClientRect();input.style.top=Math.max(0,word.top-box.top)+'px';input.style.left=Math.max(0,word.left-box.left)+'px';}
+   reposition();
    return checkAnswer(text,stage,accepted);
   }
+  function reposition(){
+   if(!input.isConnected||!surface.isConnected)return;
+   const current=surface.querySelector('.memory-current')||Array.from(surface.querySelectorAll('[data-memory-word]')).at(-1);
+   if(!current)return;
+   const word=current.getBoundingClientRect(),box=surface.getBoundingClientRect();
+   input.style.top=Math.max(0,word.top-box.top)+'px';input.style.left=Math.max(0,word.left-box.left)+'px';
+   const scroller=surface.closest('#modalBody');if(!scroller)return;
+   const bounds=scroller.getBoundingClientRect(),view=win.visualViewport,top=Math.max(bounds.top,view?.offsetTop||0)+12,bottom=Math.min(bounds.bottom,(view?.offsetTop||0)+(view?.height||win.innerHeight))-12;
+   if(bottom<=top)return;
+   if(word.bottom>bottom)scroller.scrollTop+=word.bottom-bottom;
+   else if(word.top<top)scroller.scrollTop+=word.top-top;
+  }
+  win.addEventListener('resize',reposition);win.visualViewport?.addEventListener('resize',reposition);
+  const dialog=surface.closest('dialog');const clean=()=>{win.removeEventListener('resize',reposition);win.visualViewport?.removeEventListener('resize',reposition);dialog?.removeEventListener('close',clean);};
+  dialog?.addEventListener('close',clean);practiceCleanup=clean;
   surface.onclick=()=>input.focus({preventScroll:true});
   input.oninput=event=>{if(event.isComposing||finished||busy)return;const result=update();if(result.correct)void finish().catch(e=>notice(e.message));};input.oncompositionend=()=>{if(finished||busy)return;const result=update();if(result.correct)void finish().catch(e=>notice(e.message));};
   form.onsubmit=e=>{e.preventDefault();void finish().catch(e=>notice(e.message));};
@@ -44,7 +56,7 @@ export function setupMemorization({account,api,modal,esc,getCurrent,reportView=(
  async function act(b){const a=b.dataset.memory;if(a==='compare'){const id=epoch,key=b.dataset.id,remote=await store.compare(key),local=store.targets.find(t=>t.id===key);if(!alive(id))return;frame(`<h2>Choose progress to keep</h2><p>Your device: ${Object.values(local.progress).filter(p=>p.complete).length} completed sections.</p><p>Saved account copy: ${Object.values(remote.payload.progress).filter(p=>p.complete).length} completed sections.</p><div class="creator-actions">${btn('Keep device progress','keep-device')}${btn('Use account progress','use-account')}${btn('Cancel','home')}</div>`);root.querySelector('[data-memory=keep-device]').onclick=async()=>{await store.resolve(key,remote,true);home();};root.querySelector('[data-memory=use-account]').onclick=async()=>{await store.resolve(key,remote,false);home();};return;}if(a==='home'){epoch++;home();}if(a==='add')add();if(a==='retry'){await store.retry();notice(store.status);}if(a==='remove'){const t=store.targets.find(t=>t.id===b.dataset.id);if(win.confirm(`Remove ${t.name} and its memorization progress?`)){await store.save({...t,removed:true});home();}}if(a==='practice'){const t=store.targets.find(t=>t.id===b.dataset.id);await start(t,t.cursor?.chapter||t.chapter,t.cursor?.part||0,t.cursor?.stage||1);}if(a==='stage'){stage=Number(b.dataset.stage);await beginAttempt();}if(a==='hint'){hint=!hint;if(hint)assisted=true;practice();}if(a==='restart')await start(target,chapter,part,stage);if(a==='next-stage'){stage=stage<3?stage+1:3;await beginAttempt();}if(a==='previous-section'){if(part>0)await start(target,chapter,part-1,1);else await start(target,chapter-1,0,1);}if(a==='next-section')await start(target,part+1<passage.length?chapter:chapter+1,part+1<passage.length?part+1:0,1);}
  async function open(){const id=++epoch;modal('Memorize Scripture','<div class="memory-shell"><p>Opening memorization…</p></div>');root=doc.querySelector('.memory-shell');busy=false;try{await store.load();const data=await api(`${getCurrent().translation}/books.json`);if(!alive(id))return;books=data.books;home();}catch(e){if(alive(id))frame(`<p>${esc(e.message)}</p>${btn('Retry','reload')}`);root?.querySelector('[data-memory=reload]')?.addEventListener('click',open);}}
  doc.getElementById('memorizeNav').onclick=open;doc.getElementById('mobileMemorizeButton').onclick=open;
- doc.addEventListener('study-auth-changed',()=>{epoch++;store.clear();if(root?.isConnected)root.textContent='Your account changed. Reopen memorization to continue.';});
+ doc.addEventListener('study-auth-changed',()=>{practiceCleanup();epoch++;store.clear();if(root?.isConnected)root.textContent='Your account changed. Reopen memorization to continue.';});
  doc.addEventListener('study-before-signout',e=>{if(store.pending&&!win.confirm('Memorization changes still need syncing. Sign out anyway?'))e.preventDefault();});
  return {open};
 }
