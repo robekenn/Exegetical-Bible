@@ -15,5 +15,6 @@ try{
  await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;await tx.unsafe(await readFile(new URL('../supabase/migrations/20261130230609_nonretryable_edit_conflicts.sql',import.meta.url),'utf8'));});
  await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;await tx.unsafe(await readFile(new URL('../supabase/migrations/20261201230443_community_study_publishing_and_discussion.sql',import.meta.url),'utf8'));await tx.unsafe(await readFile(new URL('../supabase/migrations/20261203013014_community_variable_scope.sql',import.meta.url),'utf8'));await tx.unsafe(await readFile(new URL('../db/invited-plans.sql',import.meta.url),'utf8'));await tx.unsafe(await readFile(new URL('../db/profile-plans.sql',import.meta.url),'utf8'));await tx.unsafe(await readFile(new URL('../db/creator-studies.sql',import.meta.url),'utf8'));});
  await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;await tx.unsafe(await readFile(new URL('../db/plans-general-release.sql',import.meta.url),'utf8'));});
+ await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(731892144)`;await tx.unsafe(await readFile(new URL('../db/memorization.sql',import.meta.url),'utf8'));});
  console.log('Account and reading plan database schemas are ready.');
 }finally{await sql.end();}
