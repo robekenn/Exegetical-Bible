@@ -1,5 +1,7 @@
 # Scripture memorization
 
+Memorize is available only to verified beta testers, admins and owners with beta previews enabled. Navigation stays hidden until verification; disabling previews closes an open session. Saved progress is preserved. Plans remains available to everyone.
+
 Memorize opens a dedicated dialog from desktop and phone navigation. Add the current translation's verse range, a chapter, or a book. Chapter/book targets load one chapter at a time through the existing Bible proxy. Five-verse sections provide manageable practice; the last section and stage resume on return.
 
 1. Visible text: enter each word's first letter or digit.
@@ -10,4 +12,4 @@ Practice captures keyboard input directly into the passage. Correct initials fil
 
 Guest progress is device-only. Accounts use owner-scoped caches plus the RLS-protected `memorization_targets` table. Pending edits survive failures; retry from the library. Compare saved progress offers an explicit choice after a revision conflict. Guest data is never silently imported into an account.
 
-Apply `db/memorization.sql` before deploying; the explicit maintenance runner includes it. `tests/sql/memorization.sql` verifies ownership, anonymous denial and optimistic revisions with rolled-back fixtures. DOM/model tests are in `tests/memorization.test.mjs`.
+Apply `db/memorization.sql` followed by `db/memorization-beta.sql` before deploying; the explicit maintenance runner includes it. `tests/sql/memorization.sql` verifies ownership, anonymous denial and optimistic revisions with rolled-back fixtures. DOM/model tests are in `tests/memorization.test.mjs`.

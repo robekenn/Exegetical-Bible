@@ -1676,8 +1676,8 @@ async function start(){
  applyPreferences:applyAccountPreferences
  });
  if(account.config.esvEnabled&&!state.translations.some(t=>t.id==='ESV'))state.translations.unshift({id:'ESV',name:'English Standard Version',englishName:'English Standard Version',shortName:'ESV',language:'eng',languageEnglishName:'English'});
- setupMemorization({account,api,modal,esc,reportView:reportBibleView,getCurrent:()=>({book:state.book,chapter:state.chapter,verse:activeRange()[0],endVerse:activeRange()[1],translation:state.translation})});
- setupBetaAccess({account,toast});
+ const beta=setupBetaAccess({account,toast});
+ setupMemorization({account,api,modal,esc,canUse:()=>beta.enabled,reportView:reportBibleView,getCurrent:()=>({book:state.book,chapter:state.chapter,verse:activeRange()[0],endVerse:activeRange()[1],translation:state.translation})});
  setupPlans({account,esc,toast,getCurrentPassage:()=>({book:state.book,chapter:state.chapter,verse:state.verse}),getTranslation:()=>state.data?.translation?.shortName||state.translation,openPassage:async passage=>{
   const available=state.books.find(book=>book.id===passage.book);
   if(!available||passage.chapter>available.numberOfChapters){toast(`${passage.bookName} ${passage.chapter} is not available in this translation. Choose another translation in the reader, then return to your plan.`);return false;}

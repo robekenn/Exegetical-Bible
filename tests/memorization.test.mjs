@@ -22,7 +22,7 @@ test('guest and account memorization caches stay separate and cloud conflicts re
 test('three practice stages work with provider text, rotate masks, preserve punctuation and prevent assisted completion',async()=>{
  const d=new JSDOM('<button id="memorizeNav"></button><button id="mobileMemorizeButton"></button><main id="modalBody"></main>',{url:'https://example.test'}),w=d.window,doc=w.document;w.confirm=()=>true;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const controller=setupMemorization({account:{getUser:()=>null},api:async path=>path.endsWith('books.json')?{books:[{id:'JHN',name:'John',numberOfChapters:21}]}:{translation:{name:'Fixture edition'},chapter:{content:[{type:'verse',number:1,content:['Hello, 123 world!']}] }},modal:(title,html)=>doc.querySelector('main').innerHTML=html,esc,getCurrent:()=>({book:'JHN',chapter:1,verse:1,translation:'BSB'}),doc,win:w,storage:w.localStorage});
+ const controller=setupMemorization({canUse:()=>true,account:{getUser:()=>null},api:async path=>path.endsWith('books.json')?{books:[{id:'JHN',name:'John',numberOfChapters:21}]}:{translation:{name:'Fixture edition'},chapter:{content:[{type:'verse',number:1,content:['Hello, 123 world!']}] }},modal:(title,html)=>doc.querySelector('main').innerHTML=html,esc,getCurrent:()=>({book:'JHN',chapter:1,verse:1,translation:'BSB'}),doc,win:w,storage:w.localStorage});
  const click=async(a,extra='')=>{doc.querySelector(`[data-memory="${a}"]${extra}`).click();await tick();await tick();};
  const answer=async value=>{const f=doc.querySelector('#memoryPractice');doc.querySelector('#memoryAnswer').value=value;doc.querySelector('#memoryAnswer').dispatchEvent(new w.InputEvent('input',{bubbles:true}));await tick();};
  await controller.open();await click('add');doc.querySelector('form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();await tick();await click('practice');assert.match(doc.querySelector('.memory-passage').textContent,/Hello, 123 world!/);
@@ -43,7 +43,7 @@ test('three practice stages work with provider text, rotate masks, preserve punc
 
 test('book and chapter selections split on demand and resume the last practiced section',async()=>{
  const d=new JSDOM('<button id="memorizeNav"></button><button id="mobileMemorizeButton"></button><main id="modalBody"></main>',{url:'https://example.test'}),w=d.window,doc=w.document,requests=[];
- const controller=setupMemorization({account:{getUser:()=>null},api:async path=>{requests.push(path);return path.endsWith('books.json')?{books:[{id:'JHN',name:'John',numberOfChapters:21}]}:{translation:{name:'Fixture'},chapter:{content:Array.from({length:6},(_,i)=>({type:'verse',number:i+1,content:['Fixture sentence.']}))}};},modal:(t,h)=>doc.querySelector('main').innerHTML=h,esc:s=>String(s??''),getCurrent:()=>({book:'JHN',chapter:1,verse:1,translation:'BSB'}),doc,win:w,storage:w.localStorage});
+ const controller=setupMemorization({canUse:()=>true,account:{getUser:()=>null},api:async path=>{requests.push(path);return path.endsWith('books.json')?{books:[{id:'JHN',name:'John',numberOfChapters:21}]}:{translation:{name:'Fixture'},chapter:{content:Array.from({length:6},(_,i)=>({type:'verse',number:i+1,content:['Fixture sentence.']}))}};},modal:(t,h)=>doc.querySelector('main').innerHTML=h,esc:s=>String(s??''),getCurrent:()=>({book:'JHN',chapter:1,verse:1,translation:'BSB'}),doc,win:w,storage:w.localStorage});
  const click=async a=>{doc.querySelector(`[data-memory="${a}"]`).click();await tick();await tick();};
  await controller.open();await click('add');const scope=doc.querySelector('#memoryScope');scope.value='book';scope.dispatchEvent(new w.Event('change'));assert.equal(doc.querySelector('#memoryChapter').disabled,true);doc.querySelector('form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();await tick();await click('practice');assert.equal(requests.some(p=>p.endsWith('/2.json')),false);await click('next-section');assert.match(doc.querySelector('.memory-heading').textContent,/Verses 6–6/);await click('home');await click('practice');assert.match(doc.querySelector('.memory-heading').textContent,/Verses 6–6/);await click('next-section');assert.equal(requests.at(-1),'BSB/JHN/2.json');w.close();
 });
@@ -52,4 +52,23 @@ test('account changes during session lookup prevent a stale memorization write',
  const d=new JSDOM('',{url:'https://example.test'});let user={id:'first'},release,hold=false,writes=0;
  const client={auth:{getSession:()=>hold?new Promise(r=>release=r):Promise.resolve({data:{session:{user,access_token:'fixture'}}})},from:()=>({select(){return this;},eq(){return this;},setHeader(){return this;},then(r){r({data:[]});}}),rpc(){writes++;throw Error('Stale request');}};
  const store=createMemoryStore({account:{getUser:()=>user,getClient:()=>client},storage:d.window.localStorage});await store.load();hold=true;const pending=store.save(fixture());await tick();user={id:'second'};store.clear();release({data:{session:{user:{id:'first'},access_token:'first-token'}}});await pending;assert.equal(writes,0);assert.equal(store.targets.length,0);d.window.close();
+});
+
+test('memorization rejects direct opens without verified beta access and cancels stale opens',async()=>{
+ const d=new JSDOM('<button id="memorizeNav"></button><button id="mobileMemorizeButton"></button><dialog open><main id="modalBody"></main></dialog>',{url:'https://example.test'}),w=d.window,doc=w.document;
+ let allowed=false,requests=0,opened=0,release;
+ const controller=setupMemorization({canUse:()=>allowed,account:{getUser:()=>null},api:()=>{requests++;return new Promise(r=>release=r);},modal:(title,html)=>{opened++;doc.querySelector('main').innerHTML=html;},esc:String,getCurrent:()=>({translation:'BSB'}),doc,win:w,storage:w.localStorage});
+ await controller.open();doc.querySelector('#memorizeNav').click();assert.equal(opened,0);assert.equal(requests,0);
+ allowed=true;const pending=controller.open();await tick();assert.equal(opened,1);assert.equal(requests,1);
+ doc.querySelector('dialog').close=()=>doc.querySelector('dialog').removeAttribute('open');
+ allowed=false;doc.dispatchEvent(new w.CustomEvent('beta-access-changed'));release({books:[]});await pending;
+ assert.equal(doc.querySelector('dialog').open,false);assert.equal(doc.querySelector('.memory-shell').textContent,'');assert.equal(w.localStorage.length,0);w.close();
+});
+test('disabling beta preserves saved device progress and blocks new writes',async()=>{
+ const d=new JSDOM('',{url:'https://example.test'});let allowed=true;
+ const store=createMemoryStore({account:{getUser:()=>null},storage:d.window.localStorage,canUse:()=>allowed});
+ await store.load();await store.save(fixture());const saved=d.window.localStorage.getItem('exegetical-memory-guest');
+ allowed=false;store.clear();await store.load();await assert.rejects(store.save({...fixture(),name:'Denied'}),/beta previews/);
+ assert.equal(store.targets.length,0);assert.equal(d.window.localStorage.getItem('exegetical-memory-guest'),saved);
+ allowed=true;await store.load();assert.equal(store.targets[0].name,'Fixture');d.window.close();
 });
