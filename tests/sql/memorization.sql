@@ -1,5 +1,6 @@
 begin;
 insert into auth.users(id) values('00000000-0000-4000-8000-000000000801'),('00000000-0000-4000-8000-000000000802');
+insert into beta_private.testers(user_id) values('00000000-0000-4000-8000-000000000801'),('00000000-0000-4000-8000-000000000802');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000801',true);
 select * from public.save_memorization_target('00000000-0000-4000-8000-000000000811','{"fixture":true}',0);

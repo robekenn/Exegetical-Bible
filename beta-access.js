@@ -3,6 +3,7 @@ export function setupBetaAccess({account,toast,doc=document,win=window,fetcher=f
  let enabled=false,eligible=false,epoch=0;
  const user=()=>account.getUser()?.id||null;
  function apply(value){eligible=value.eligible===true;enabled=eligible&&value.enabled===true;
+  for(const id of ['memorizeNav','mobileMemorizeButton']){const button=doc.getElementById(id);if(button)button.hidden=!enabled;}
   bind();doc.dispatchEvent(new win.CustomEvent('beta-access-changed'));
  }
  async function request(setting){if(setting===false&&!doc.dispatchEvent(new win.CustomEvent('beta-before-disable',{cancelable:true})))return;const owner=user(),version=++epoch;if(!owner){apply({});return;}
